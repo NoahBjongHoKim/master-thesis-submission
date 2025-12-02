@@ -3,6 +3,7 @@ from mt_module.pipeline import pipeline_utils
 from sklearn.metrics import classification_report, confusion_matrix
 import os
 import sys
+from loguru import logger
 
 # --- Configuration ---
 # This file name will be SET BY main.py
@@ -19,16 +20,16 @@ def evaluate_performance():
     Reads the final rehydrated evaluation file and calculates
     multi-class performance metrics.
     """
-    print(f"Starting evaluation of: {REHYDRATED_EVAL_FILE}")
+    logger.info(f"Starting evaluation: {REHYDRATED_EVAL_FILE}")
 
     if not os.path.exists(REHYDRATED_EVAL_FILE):
-        print(f"Error: Evaluation file not found: {REHYDRATED_EVAL_FILE}")
+        logger.error(f"Evaluation file not found: {REHYDRATED_EVAL_FILE}")
         sys.exit(1)
 
     try:
         # 1. Load the data
         df = pipeline_utils.read_data(REHYDRATED_EVAL_FILE)
-        print(f"Loaded {len(df)} rows for evaluation.")
+        logger.info(f"Loaded {len(df)} rows for evaluation")
 
         # 2. Clean up labels
         # Ensure no NaN values in truth or prediction columns
@@ -50,14 +51,13 @@ def evaluate_performance():
         # Check for labels in our data that we didn't define
         unknown_labels = [L for L in present_labels if L not in LABELS]
         if unknown_labels:
-            print(f"\n--- WARNING ---")
-            print(f"Found unexpected labels in data: {unknown_labels}")
-            print(f"Metrics will include these, but check your hand-labels and system prompt.")
+            logger.warning(f"Found unexpected labels in data: {unknown_labels}")
+            logger.warning("Metrics will include these, but check your hand-labels and system prompt")
             all_labels = sorted(list(set(LABELS) | set(unknown_labels)))
         else:
             all_labels = LABELS
 
-        print(f"\nEvaluating with labels: {all_labels}")
+        logger.debug(f"Evaluating with labels: {all_labels}")
 
         # 4. Generate Classification Report
         print("\n--- Classification Report ---")
@@ -77,14 +77,13 @@ def evaluate_performance():
         print(cm_df.to_string())  # .to_string() ensures it prints fully
 
     except Exception as e:
-        print(f"\n--- ERROR during evaluation ---")
-        print(f"An error occurred: {e}")
+        logger.error(f"Evaluation error: {e}")
         sys.exit(1)
 
 
 if __name__ == "__main__":
     # This allows running the script directly for testing
     # You would need to manually set REHYDRATED_EVAL_FILE
-    print("Running evaluation script directly...")
+    logger.info("Running evaluation script directly")
     evaluate_performance()
 

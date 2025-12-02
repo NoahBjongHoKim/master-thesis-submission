@@ -3,7 +3,9 @@ import sys
 import time
 import shutil
 from pathlib import Path
+from typing import Optional
 import typer
+from loguru import logger
 
 # Import the scripts that define the pipeline steps
 # We will "monkey-patch" their configurations
@@ -18,6 +20,7 @@ from mt_module.pipeline.config_schema import load_config, PipelineConfig
 
 app = typer.Typer()
 
+
 def run_pipeline(config: PipelineConfig):
     """
     Coordinates the full data processing or evaluation pipeline.
@@ -25,9 +28,9 @@ def run_pipeline(config: PipelineConfig):
     Args:
         config: Validated PipelineConfig object containing all settings
     """
-    print(f"--- Starting pipeline in '{config.mode}' mode ---")
-    print(f"Input file: {config.input_file}")
-    print(f"Batch size set to: {config.batch_size}")
+    logger.info(f"--- Starting pipeline in '{config.mode}' mode ---")
+    logger.info(f"Input file: {config.input_file}")
+    logger.info(f"Batch size: {config.batch_size}")
 
     # --- 1. Define File Names ---
     # Create filenames based on the input file's name
@@ -76,10 +79,10 @@ def run_pipeline(config: PipelineConfig):
     start_time = time.time()
     
     try:
-        print("\n--- STEP 1: Deduplicating ---")
+        logger.info("--- STEP 1: Deduplicating ---")
         number_of_projects = deduplicate.deduplicate_texts()
-        
-        print("\n--- STEP 2: Classifying ---")
+
+        logger.info("--- STEP 2: Classifying ---")
         batch_size = config.batch_size
         if number_of_projects < 2 * batch_size:
             batch_size = number_of_projects / (2 * config.num_workers)
@@ -97,74 +100,82 @@ def run_pipeline(config: PipelineConfig):
         classifier.LABELS = config.labels
 
         classifier.main() # This is the long-running step
-        
-        print("\n--- STEP 3: Merging Batches ---")
+
+        logger.info("--- STEP 3: Merging Batches ---")
         merge.merge_batches()
-        
-        print("\n--- STEP 4: Rehydrating Data ---")
+
+        logger.info("--- STEP 4: Rehydrating Data ---")
         rehydrate.rehydrate_data()
-        
+
         # --- 4. Run Evaluation (if in that mode) ---
         if config.mode == 'evaluate':
-            print("\n--- STEP 5: Evaluating Results ---")
+            logger.info("--- STEP 5: Evaluating Results ---")
             evaluation.evaluate_performance()
 
         # --- 5. Cleanup ---
         if config.cleanup_intermediate_files:
-            print("\n--- STEP 6: Cleaning up intermediate files ---")
+            logger.info("--- STEP 6: Cleaning up intermediate files ---")
 
             # 1. Delete the batches directory
             if os.path.exists(classified_batches_dir):
                 try:
                     shutil.rmtree(classified_batches_dir)
-                    print(f"Successfully deleted directory: {classified_batches_dir}")
+                    logger.debug(f"Deleted directory: {classified_batches_dir}")
                 except Exception as e:
-                    print(f"Warning: Could not delete {classified_batches_dir}. Error: {e}")
+                    logger.warning(f"Could not delete {classified_batches_dir}: {e}")
 
             # 2. Delete the unique texts file
             if os.path.exists(unique_texts_file):
                 try:
                     os.remove(unique_texts_file)
-                    print(f"Successfully deleted file: {unique_texts_file}")
+                    logger.debug(f"Deleted file: {unique_texts_file}")
                 except Exception as e:
-                    print(f"Warning: Could not delete {unique_texts_file}. Error: {e}")
+                    logger.warning(f"Could not delete {unique_texts_file}: {e}")
 
             # 3. Delete the merged classified file
             if os.path.exists(merged_classified_file):
                 try:
                     os.remove(merged_classified_file)
-                    print(f"Successfully deleted file: {merged_classified_file}")
+                    logger.debug(f"Deleted file: {merged_classified_file}")
                 except Exception as e:
-                    print(f"Warning: Could not delete {merged_classified_file}. Error: {e}")
+                    logger.warning(f"Could not delete {merged_classified_file}: {e}")
         else:
-            print("\n--- STEP 6: Skipping cleanup (cleanup_intermediate_files=False) ---")
+            logger.debug("Skipping cleanup (cleanup_intermediate_files=False)")
 
         end_time = time.time()
-        print(f"\n--- Pipeline '{config.mode}' complete! ---")
-        print(f"Total time: {(end_time - start_time):.2f} seconds")
-        print(f"Final output file: {rehydrated_file}")
+        logger.info(f"--- Pipeline '{config.mode}' complete! ---")
+        logger.info(f"Total time: {(end_time - start_time):.2f} seconds")
+        logger.info(f"Final output file: {rehydrated_file}")
 
     except Exception as e:
-        print(f"\n--- PIPELINE FAILED ---")
-        print(f"An error occurred: {e}")
+        logger.error(f"--- PIPELINE FAILED ---")
+        logger.error(f"Error: {e}")
         sys.exit(1)
+
 
 @app.command()
 def main(
-    config_file: Path = typer.Argument(
-        ...,
-        help="Path to the YAML configuration file."
-    )
+        config_file: Optional[Path] = typer.Argument(
+            None,
+            help="Path to the YAML configuration file."
+        )
 ):
+    # Check for debug mode via environment variable
+    if os.getenv("DEBUG_MODE") == "1" or config_file is None:
+        config_file = Path(
+            "/config_data/config_emergency_classification.yaml")
+        logger.info(f"Running in debug mode with config: {config_file}")
+
     # Load and validate configuration
     try:
         config = load_config(config_file)
     except Exception as e:
-        print(f"Error loading configuration: {e}")
+        logger.error(f"Error loading configuration: {e}")
         sys.exit(1)
 
     # Run the pipeline with validated config
     run_pipeline(config)
+
 
 if __name__ == "__main__":
     app()

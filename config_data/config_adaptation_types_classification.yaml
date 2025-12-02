@@ -4,21 +4,19 @@
 # Copy and customize it for your test dataset.
 #
 # Example usage:
-#   1. Copy this file: cp config_evaluate.yaml my_eval_config.yaml
+#   1. Copy this file: cp config_adaptation_types_classification.yaml my_eval_config.yaml
 #   2. Edit my_eval_config.yaml with your test file path
 #   3. Run: python main.py my_eval_config.yaml
 
 # Pipeline mode: 'process' or 'evaluate'
-mode: evaluate
+mode: process
 
 # Input/Output Settings
-# TODO: Update this path to your actual test file
-input_file: "../../Data/CRS/your_test_file.parquet"
-prompt_file: "/Users/noahkim/Library/Mobile Documents/com~apple~CloudDocs/Documents/Studium/Master_Thesis/Code/prompt_prefiltering.md"
-include_recipient: false
+input_file: "/Users/noahkim/Library/Mobile Documents/com~apple~CloudDocs/Documents/Studium/Master_Thesis/mt-repository/data/interim/CRS-classified-testset.csv"
+prompt_file: "/Users/noahkim/Library/Mobile Documents/com~apple~CloudDocs/Documents/Studium/Master_Thesis/mt-repository/config_data/prompts/prompt_adaptation_type_classification.md"
 
 # Output directory structure
-output_base_dir: "../../Data/CRS/pipeline_data"
+output_base_dir: "/Users/noahkim/Library/Mobile Documents/com~apple~CloudDocs/Documents/Studium/Master_Thesis/mt-repository/data/interim/pipeline_data"
 
 # Processing Settings
 batch_size: 1000  # Smaller batch size for evaluation

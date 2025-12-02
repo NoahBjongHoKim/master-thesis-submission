@@ -86,3 +86,7 @@ export PRINT_HELP_PYSCRIPT
 
 help:
 	@$(PYTHON_INTERPRETER) -c "${PRINT_HELP_PYSCRIPT}" < $(MAKEFILE_LIST)
+
+.PHONY: all
+all:
+	python mt_module/pipeline/main.py ../../config_data/config.yaml

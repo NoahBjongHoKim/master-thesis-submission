@@ -4,7 +4,7 @@
 # Update the input_file path to point to your actual data file.
 #
 # Example usage:
-#   1. Copy this file: cp config.yaml my_config.yaml
+#   1. Copy this file: cp config_template.yaml my_config.yaml
 #   2. Edit my_config.yaml with your settings
 #   3. Run: python main.py my_config.yaml
 
@@ -14,13 +14,12 @@
 mode: process
 
 # Input/Output Settings
-# TODO: Update this path to your actual input file
 input_file: "data/interim/CRS-testset.parquet"
 prompt_file: "config_data/prompts/prompt_prefiltering.md"
 
 # Output directory structure
 # All intermediate and final files will be created under: /pipeline_data/{base_name}_pipeline_data/
-output_base_dir: "data/interim/pipeline_data"
+output_base_dir: "/Users/noahkim/Library/Mobile Documents/com~apple~CloudDocs/Documents/Studium/Master_Thesis/mt-repository/data/interim/pipeline_data"
 
 # Processing Settings
 batch_size: 10000
@@ -38,10 +37,10 @@ labels:
 
 # Data Filtering
 # Example: {"SectorCode": [720.0, 730.0], "Status": ["Cancelled"]}
-filter_dict: {"SectorCode": [720.0, 730.0]}
+filter_dict: {}
 
 # Columns to include in classification
-classify_cols: ["RecipientName"]
+classify_cols: []
 
 # Cleanup Settings
 cleanup_intermediate_files: true

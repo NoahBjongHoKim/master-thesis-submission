@@ -47,8 +47,8 @@ Emergency-related projects **not clearly fitting** the above categories, or **mu
 For each project description, output **only one of the following exact labels**:
 
 CLIMATE CHANGE DISASTER
-OTHER NATURAL DISASTER
-HUMANITARIAN AID
+NATURAL DISASTER
+CONFLICTS 
 EPIDEMICS
 OTHER
 
@@ -60,10 +60,10 @@ Project: “Rehabilitation of flood-damaged infrastructure in Mozambique.”
 Label: CLIMATE CHANGE DISASTER
 
 Project: “Support for victims of volcanic eruption in Tonga.”
-Label: OTHER NATURAL DISASTER
+Label: NATURAL DISASTER
 
 Project: “Emergency health services for displaced people in Gaza.” 
-Label: HUMANITARIAN AID
+Label: CONFLICTS
 
 Project: “Distribution of medical supplies during Ebola outbreak.” 
 Label: EPIDEMICS
@@ -74,3 +74,5 @@ Label: OTHER
 ---
 
 ## PROJECT TO CLASSIFY
+
+REASONING!

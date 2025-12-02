@@ -1,6 +1,7 @@
 import pandas as pd
 import os
 import hashlib
+from loguru import logger
 from mt_module.pipeline import pipeline_utils
 
 # --- Configuration ---
@@ -17,9 +18,11 @@ HASH_ID_COLUMN = "text_hash"
 
 # --- NEW CONFIG ---
 PIPELINE_MODE = "process"  # Default, will be set by main.py
-SECTOR_COL = "SectorCode"
-SECTORS_TO_LABEL = [720.0, 730.0]
 
+# Dictionary of columns and values to filter and label as "OTHER"
+# Must match the FILTER_DICT used in deduplicate.py
+# Example: {"SectorCode": [720.0, 730.0], "Status": ["Cancelled"]}
+FILTER_DICT = {}
 
 # --- END NEW CONFIG ---
 
@@ -35,32 +38,32 @@ def create_text_hash(row, cols):
 
 
 def rehydrate_data():
-    print("Starting data rehydration...")
+    logger.info("Starting data rehydration")
 
     # 1. Check for files
     if not os.path.exists(SOURCE_FILE) or not os.path.exists(CLASSIFIED_FILE):
-        print("Error: Missing required files.")
-        print(f"Ensure {SOURCE_FILE} and {CLASSIFIED_FILE} exist.")
+        logger.error("Missing required files")
+        logger.error(f"Ensure {SOURCE_FILE} and {CLASSIFIED_FILE} exist")
         return
 
     # 2. Load the classified (small) file
-    print(f"Loading classified data from {CLASSIFIED_FILE}...")
+    logger.debug(f"Loading classified data from {CLASSIFIED_FILE}")
     try:
         # We only need the hash and the classification
         classified_df = pd.read_parquet(CLASSIFIED_FILE, columns=[HASH_ID_COLUMN, "classification"])
-        print(f"Loaded {len(classified_df)} unique classifications.")
+        logger.info(f"Loaded {len(classified_df)} unique classifications")
 
         # Ensure the merge key is clean (no duplicates)
         classified_df = classified_df.drop_duplicates(subset=[HASH_ID_COLUMN], keep='first')
 
         # 3. Load the original (large) file
-        print(f"Loading original data from {SOURCE_FILE}...")
+        logger.debug(f"Loading original data from {SOURCE_FILE}")
         # This utility reads all columns by default, which is what we want
         original_df = pipeline_utils.read_data(SOURCE_FILE)
-        print(f"Loaded {len(original_df)} original rows.")
+        logger.info(f"Loaded {len(original_df)} original rows")
 
         # 4. Create the hash on the original file
-        print("Creating text hashes on original data (this may take a moment)...")
+        logger.debug("Creating text hashes on original data")
         text_columns = [TEXT_COL]
         original_df[HASH_ID_COLUMN] = original_df.apply(
             lambda row: create_text_hash(row, text_columns),
@@ -68,7 +71,7 @@ def rehydrate_data():
         )
 
         # 5. Perform the join
-        print("Merging classifications back to original data...")
+        logger.debug("Merging classifications back to original data")
         # Use left join to keep all original rows
         rehydrated_df = original_df.merge(
             classified_df,
@@ -76,25 +79,39 @@ def rehydrate_data():
             how='left'
         )
 
-        # --- NEW: Apply 'OTHER' label to filtered sectors ---
-        if PIPELINE_MODE == 'process':
-            print(f"Applying 'OTHER' label to filtered sectors {SECTORS_TO_LABEL}...")
+        # --- NEW: Apply 'OTHER' label to filtered rows ---
+        if PIPELINE_MODE == 'process' and FILTER_DICT:
+            logger.debug(f"Applying 'OTHER' label to filtered rows based on FILTER_DICT: {FILTER_DICT}")
 
-            if SECTOR_COL not in rehydrated_df.columns:
-                print(f"Warning: '{SECTOR_COL}' not found in rehydrated data. Cannot apply 'OTHER' label.")
-            else:
-                # Find rows that match the sectors AND *don't* have a classification yet
-                condition = (
-                        rehydrated_df[SECTOR_COL].isin(SECTORS_TO_LABEL) &
-                        rehydrated_df['classification'].isnull()
-                )
+            # Build a combined condition for all filter criteria
+            combined_condition = None
 
+            for col, values_to_filter in FILTER_DICT.items():
+                if col not in rehydrated_df.columns:
+                    logger.warning(f"'{col}' not found in rehydrated data. Skipping this filter")
+                    continue
+
+                # Create condition for this column
+                col_condition = rehydrated_df[col].isin(values_to_filter)
+
+                # Combine with previous conditions using OR (any match should be labeled OTHER)
+                if combined_condition is None:
+                    combined_condition = col_condition
+                else:
+                    combined_condition = combined_condition | col_condition
+
+            # Apply 'OTHER' label to rows matching filter AND without classification
+            if combined_condition is not None:
+                condition = combined_condition & rehydrated_df['classification'].isnull()
                 count_to_label = condition.sum()
+
                 if count_to_label > 0:
                     rehydrated_df.loc[condition, 'classification'] = 'OTHER'
-                    print(f"Successfully labeled {count_to_label} rows as 'OTHER'.")
+                    logger.debug(f"Labeled {count_to_label} rows as 'OTHER'")
                 else:
-                    print("No rows found matching sectors with null classification.")
+                    logger.debug("No rows found matching filter criteria with null classification")
+            else:
+                logger.debug("No valid filter columns found in rehydrated data")
         # --- END NEW LOGIC ---
 
         # Drop the temporary hash column if you want
@@ -102,15 +119,13 @@ def rehydrate_data():
 
         # 6. Save the final, large file
         final_rows = len(rehydrated_df)
-        print(f"Saving {final_rows} rehydrated rows to {REHYDRATED_FILE}...")
         pipeline_utils.write_data(rehydrated_df, REHYDRATED_FILE)
 
-        print(f"\n--- Rehydration Complete ---")
-        print(f"Final file saved to {REHYDRATED_FILE}.")
+        logger.info(f"--- Rehydration Complete ---")
+        logger.info(f"Saved {final_rows} rows to {REHYDRATED_FILE}")
 
     except Exception as e:
-        print(f"\n--- ERROR ---")
-        print(f"An error occurred: {e}")
+        logger.error(f"Rehydration error: {e}")
 
 
 if __name__ == "__main__":

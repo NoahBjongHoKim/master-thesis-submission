@@ -25,23 +25,6 @@ BATCH_SIZE = 10000
 NUM_WORKERS = 6
 TOTAL_CONCURRENT_REQUESTS = 100
 
-
-# --- Logging Setup ---
-def setup_classifier_logging():
-    """
-    Add a classifier-specific log file in addition to the main log.
-    Useful for tracking classification runs separately.
-    """
-    if BASE_NAME.strip():  # Only create if BASE_NAME is set
-        classifier_log = LOGS_DIR / f"classifier_{BASE_NAME}_{time.strftime('%Y%m%d_%H%M%S')}.log"
-        logger.add(
-            classifier_log,
-            level="DEBUG",
-            format="{time:YYYY-MM-DD HH:mm:ss} | PID:{process} | {level: <8} | {message}",
-        )
-        logger.info(f"Classifier-specific logs: {classifier_log}")
-
-
 # --- API & Worker Functions ---
 def load_system_message():
     """Loads the system message from a file."""
@@ -57,7 +40,6 @@ def load_system_message():
 def get_dynamic_label(result_text, labels_to_check, default_label="OTHER"):
     # Convert the text-to-check to uppercase once for efficiency
     upper_text = result_text.upper()
-
     # Iterate through the list of labels you want to find
     for label in labels_to_check:
         # Check if the uppercase version of the label is in the uppercase text
@@ -149,7 +131,7 @@ async def process_batch_async(batch_df, system_prompt, id_column, project_text, 
     It processes one batch using concurrent async API calls.
     """
     pid = os.getpid()
-    logger.info(f"[Worker {pid}] Processing batch of {len(batch_df)} rows... Time: {time.ctime()}")
+    logger.debug(f"[Worker {pid}] Processing batch of {len(batch_df)} rows... Time: {time.ctime()}")
 
     semaphore = asyncio.Semaphore(max_requests_per_worker)
     limits = httpx.Limits(max_connections=max_requests_per_worker, max_keepalive_connections=10)
@@ -164,8 +146,30 @@ async def process_batch_async(batch_df, system_prompt, id_column, project_text, 
         results = await asyncio.gather(*tasks)
 
     batch_df['classification'] = results
-    logger.info(f"[Worker {pid}] Finished batch.")
+    logger.info(f"[Worker {pid}] Finished batch of {len(batch_df)} rows.")
     return batch_df
+
+
+def init_worker(labels, input_file, output_dir, project_id_column, project_text,
+                batch_size, total_concurrent_requests, num_workers, system_message_file, base_name):
+    """
+    Initializer function for Pool workers to set global variables.
+    This ensures each worker process has the correct configuration values
+    that are set by main.py, preventing them from reverting to module-level defaults.
+    """
+    global LABELS, INPUT_FILE, OUTPUT_DIR, PROJECT_ID_COLUMN, PROJECT_TEXT
+    global BATCH_SIZE, TOTAL_CONCURRENT_REQUESTS, NUM_WORKERS, SYSTEM_MESSAGE_FILE, BASE_NAME
+
+    LABELS = labels
+    INPUT_FILE = input_file
+    OUTPUT_DIR = output_dir
+    PROJECT_ID_COLUMN = project_id_column
+    PROJECT_TEXT = project_text
+    BATCH_SIZE = batch_size
+    TOTAL_CONCURRENT_REQUESTS = total_concurrent_requests
+    NUM_WORKERS = num_workers
+    SYSTEM_MESSAGE_FILE = system_message_file
+    BASE_NAME = base_name
 
 
 def process_batch_wrapper(args_tuple):
@@ -189,7 +193,7 @@ def get_processed_ids(output_dir, id_column):
     if not os.path.exists(output_dir):
         return processed_ids
 
-    logger.info(f"Scanning {output_dir} for completed work...")
+    logger.debug(f"Scanning {output_dir} for completed work...")
     try:
         all_batch_files = [
             os.path.join(output_dir, f)
@@ -251,9 +255,6 @@ def prepare_batch_generator(input_file, system_prompt, batch_size, id_column, pr
 
 # --- Main Execution ---
 def main():
-    # Setup classifier-specific logging (adds to the base logger from config.py)
-    setup_classifier_logging()
-
     if not API_KEY:
         logger.error("API_KEY environment variable not set.")
         logger.error("Please add API_KEY to .env file in the project root.")
@@ -281,13 +282,18 @@ def main():
         max_requests_per_worker
     )
 
-    with Pool(processes=NUM_WORKERS) as pool:
+    with Pool(
+        processes=NUM_WORKERS,
+        initializer=init_worker,
+        initargs=(LABELS, INPUT_FILE, OUTPUT_DIR, PROJECT_ID_COLUMN, PROJECT_TEXT,
+                  BATCH_SIZE, TOTAL_CONCURRENT_REQUESTS, NUM_WORKERS, SYSTEM_MESSAGE_FILE, BASE_NAME)
+    ) as pool:
         for i, processed_batch_df in enumerate(pool.imap_unordered(process_batch_wrapper, batch_generator)):
             batch_filename = os.path.join(OUTPUT_DIR, f"batch_{uuid.uuid4().hex}.parquet")
 
             try:
                 processed_batch_df.to_parquet(batch_filename, index=False)
-                logger.info(f"Batch {i} complete. Saved {len(processed_batch_df)} rows to {batch_filename}")
+                logger.debug(f"Batch {i} complete. Saved {len(processed_batch_df)} rows to {batch_filename}")
             except Exception as e:
                 logger.critical(f"Failed to write batch {i} to disk! Error: {e}")
 
