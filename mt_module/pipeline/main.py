@@ -70,10 +70,11 @@ def run_pipeline(config: PipelineConfig):
     rehydrate.REHYDRATED_FILE = rehydrated_file
     rehydrate.HASH_ID_COLUMN = config.text_hash_id
     rehydrate.TEXT_COL = config.text_column
+    rehydrate.CLASSIFICATION_DIMENSIONS = config.classification_dimensions
 
     # evaluation.py config (only used in 'evaluate' mode)
     evaluation.REHYDRATED_EVAL_FILE = rehydrated_file
-    evaluation.LABELS = config.labels
+    evaluation.CLASSIFICATION_DIMENSIONS = config.classification_dimensions
     
     # --- 3. Run Pipeline Steps ---
     start_time = time.time()
@@ -97,7 +98,8 @@ def run_pipeline(config: PipelineConfig):
         classifier.NUM_WORKERS = config.num_workers
         classifier.SYSTEM_MESSAGE_FILE = config.prompt_file
         classifier.BASE_NAME = base_name
-        classifier.LABELS = config.labels
+        classifier.CLASSIFICATION_DIMENSIONS = config.classification_dimensions
+        classifier.EXAMPLES_FILE = config.examples_file
 
         classifier.main() # This is the long-running step
 
@@ -163,7 +165,7 @@ def main(
     # Check for debug mode via environment variable
     if os.getenv("DEBUG_MODE") == "1" or config_file is None:
         config_file = Path(
-            "/config_data/config_emergency_classification.yaml")
+            "/Users/noahkim/Library/Mobile Documents/com~apple~CloudDocs/Documents/Studium/Master_Thesis/mt-repository/config_data/config_adaptation_types_classification.yaml")
         logger.info(f"Running in debug mode with config: {config_file}")
 
     # Load and validate configuration

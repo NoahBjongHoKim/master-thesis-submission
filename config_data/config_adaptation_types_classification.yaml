@@ -14,6 +14,7 @@ mode: process
 # Input/Output Settings
 input_file: "/Users/noahkim/Library/Mobile Documents/com~apple~CloudDocs/Documents/Studium/Master_Thesis/mt-repository/data/interim/CRS-classified-testset.csv"
 prompt_file: "/Users/noahkim/Library/Mobile Documents/com~apple~CloudDocs/Documents/Studium/Master_Thesis/mt-repository/config_data/prompts/prompt_adaptation_type_classification.md"
+examples_file: "/Users/noahkim/Library/Mobile Documents/com~apple~CloudDocs/Documents/Studium/Master_Thesis/mt-repository/config_data/prompts/examples_adaptation_types.md"
 
 # Output directory structure
 output_base_dir: "/Users/noahkim/Library/Mobile Documents/com~apple~CloudDocs/Documents/Studium/Master_Thesis/mt-repository/data/interim/pipeline_data"
@@ -27,15 +28,37 @@ num_workers: 7
 text_hash_id: "text_hash"
 text_column: "text"
 
-# Classification Labels
-labels:
-  - CLIMATE CHANGE DISASTER
-  - NATURAL DISASTER
-  - CONFLICTS
-  - EPIDEMICS
-  - OTHER
+
+# Classification Configuration
+# Define classification dimensions with either 'label' or 'graded' type
+classification_dimensions:
+
+   ndg_category:
+     type: graded
+     normalize: true  # Normalize scores to sum to 1.0 (default: true)
+     categories:
+       - Other
+       - Food
+       - Water
+       - Health
+       - Ecosystem Services
+       - Human Habitat
+       - Infrastructure
+
+   asset_type:
+     type: graded
+     normalize: true
+     categories:
+       - Other Assets
+       - Hard / Structural Measures
+       - Soft / Institutional and Capacity Measures
+       - Information & Knowledge Measures
+       - Ecosystem-based Adaptation (NbS)
+       - Social & Behavioral Measures
 
 # Data Filtering
+# Example: {"SectorCode": [720.0, 730.0], "Status": ["Cancelled"]}
+
 filter_dict: {}
 
 # Columns to include in classification

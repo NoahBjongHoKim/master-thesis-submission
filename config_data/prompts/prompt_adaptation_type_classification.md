@@ -51,21 +51,22 @@ You must output a single, valid JSON object containing the results for both dime
 
 ```json
 {
-  "dimension_1_area_of_focus": {
+  "ndg_category": {
+    "Other": [SCORE_0.0_TO_1.0],
     "Food": [SCORE_0.0_TO_1.0],
     "Water": [SCORE_0.0_TO_1.0],
     "Health": [SCORE_0.0_TO_1.0],
     "Ecosystem Services": [SCORE_0.0_TO_1.0],
     "Human Habitat": [SCORE_0.0_TO_1.0],
-    "Infrastructure": [SCORE_0.0_TO_1.0],
-    "Other": [SCORE_0.0_TO_1.0]
+    "Infrastructure": [SCORE_0.0_TO_1.0]
   },
-  "dimension_2_asset_type": {
+  "asset_type": {
+    "Other Assets": [SCORE_0.0_TO_1.0],
     "Hard / Structural Measures": [SCORE_0.0_TO_1.0],
     "Soft / Institutional and Capacity Measures": [SCORE_0.0_TO_1.0],
     "Information & Knowledge Measures": [SCORE_0.0_TO_1.0],
     "Ecosystem-based Adaptation (NbS)": [SCORE_0.0_TO_1.0],
-    "Social & Behavioral Measures": [SCORE_0.0_TO_1.0],
-    "Other Assets": [SCORE_0.0_TO_1.0]
+    "Social & Behavioral Measures": [SCORE_0.0_TO_1.0]
   }
 }
+```

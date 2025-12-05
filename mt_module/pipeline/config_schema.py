@@ -3,11 +3,41 @@ Configuration schema for the Classification Pipeline using Pydantic.
 Provides type checking and validation for configuration files.
 """
 
-from typing import List, Dict, Any, Optional, Literal
+from typing import List, Dict, Any, Optional, Literal, Union
 from pydantic import BaseModel, Field, field_validator, model_validator
 from pathlib import Path
 import yaml
 from mt_module.config import PROJ_ROOT, DATA_DIR
+
+
+class ClassificationDimension(BaseModel):
+    """Configuration for a single classification dimension."""
+
+    type: Literal['label', 'graded'] = Field(
+        ...,
+        description="Classification type: 'label' for single label output, 'graded' for scored categories"
+    )
+
+    categories: List[str] = Field(
+        ...,
+        min_length=1,
+        description="List of category labels for this dimension"
+    )
+
+    normalize: bool = Field(
+        default=True,
+        description="For graded type: whether to normalize scores to sum to 1.0. Ignored for label type."
+    )
+
+    @model_validator(mode='after')
+    def validate_normalize_for_label(self):
+        """Warn if normalize is set for label type (it will be ignored)."""
+        if self.type == 'label' and not self.normalize:
+            print(f"Warning: 'normalize' field is ignored for classification type 'label'")
+        return self
+
+    class Config:
+        extra = 'forbid'
 
 
 class PipelineConfig(BaseModel):
@@ -28,6 +58,11 @@ class PipelineConfig(BaseModel):
     prompt_file: str = Field(
         default=str(PROJ_ROOT / "config_data/prompts/prompt_prefiltering.md"),
         description="Path to the system prompt file"
+    )
+
+    examples_file: str = Field(
+        default=str(PROJ_ROOT / "config_data/prompts/examples.md"),
+        description="Path to the examples file"
     )
 
     include_recipient: bool = Field(
@@ -71,10 +106,9 @@ class PipelineConfig(BaseModel):
     )
 
     # Classification Settings
-    labels: List[str] = Field(
-        default=['CLIMATE CHANGE DISASTER', 'NATURAL DISASTER', 'CONFLICTS', 'EPIDEMICS', 'OTHER'],
-        min_length=1,
-        description="List of classification labels"
+    classification_dimensions: Dict[str, ClassificationDimension] = Field(
+        ...,
+        description="Dictionary of classification dimensions. Each key is a dimension name, value is a ClassificationDimension config."
     )
 
     filter_dict: Dict[str, Any] = Field(

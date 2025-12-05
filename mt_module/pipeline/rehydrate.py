@@ -5,26 +5,19 @@ from loguru import logger
 from mt_module.pipeline import pipeline_utils
 
 # --- Configuration ---
-# The *original* large file (same as in deduplicate.py)
-SOURCE_FILE = "large_project_data.parquet"
-# The final *classified* file (output from merge.py)
-CLASSIFIED_FILE = "classified_projects_FINAL.parquet"
-# The final, rehydrated file with 1M+ rows and classifications
-REHYDRATED_FILE = "projects_with_classification_FINAL.parquet"
+SOURCE_FILE = ""
+CLASSIFIED_FILE = ""
+REHYDRATED_FILE = ""
 
-# Config must match deduplicate.py
-TEXT_COL = "text"
-HASH_ID_COLUMN = "text_hash"
+TEXT_COL = ""
+HASH_ID_COLUMN = ""
 
-# --- NEW CONFIG ---
-PIPELINE_MODE = "process"  # Default, will be set by main.py
+PIPELINE_MODE = ""
 
-# Dictionary of columns and values to filter and label as "OTHER"
-# Must match the FILTER_DICT used in deduplicate.py
-# Example: {"SectorCode": [720.0, 730.0], "Status": ["Cancelled"]}
 FILTER_DICT = {}
 
-# --- END NEW CONFIG ---
+CLASSIFICATION_DIMENSIONS = {}
+
 
 # --- Must use the *exact same* hashing function ---
 def create_text_hash(row, cols):
@@ -34,6 +27,27 @@ def create_text_hash(row, cols):
         text_to_hash += str(row.get(col, "")) + "||"
 
     return hashlib.sha256(text_to_hash.encode('utf-8')).hexdigest()
+
+
+def get_output_columns():
+    """
+    Get all output column names based on classification dimensions.
+
+    Returns:
+        List of column names to read from the classified file
+    """
+    output_columns = []
+
+    for dim_name, dim_config in CLASSIFICATION_DIMENSIONS.items():
+        if dim_config.type == 'label':
+            # Single column for label type
+            output_columns.append(dim_name)
+        else:  # graded type
+            # Multiple columns: {dimension_name}_{category}
+            for category in dim_config.categories:
+                output_columns.append(f"{dim_name}_{category}")
+
+    return output_columns
 
 
 
@@ -49,9 +63,12 @@ def rehydrate_data():
     # 2. Load the classified (small) file
     logger.debug(f"Loading classified data from {CLASSIFIED_FILE}")
     try:
-        # We only need the hash and the classification
-        classified_df = pd.read_parquet(CLASSIFIED_FILE, columns=[HASH_ID_COLUMN, "classification"])
-        logger.info(f"Loaded {len(classified_df)} unique classifications")
+        # Get all output columns based on classification dimensions
+        output_columns = get_output_columns()
+        columns_to_read = [HASH_ID_COLUMN] + output_columns
+
+        classified_df = pd.read_parquet(CLASSIFIED_FILE, columns=columns_to_read)
+        logger.info(f"Loaded {len(classified_df)} unique classifications with {len(output_columns)} output column(s)")
 
         # Ensure the merge key is clean (no duplicates)
         classified_df = classified_df.drop_duplicates(subset=[HASH_ID_COLUMN], keep='first')
@@ -79,9 +96,9 @@ def rehydrate_data():
             how='left'
         )
 
-        # --- NEW: Apply 'OTHER' label to filtered rows ---
+        # --- Apply default label to filtered rows for label-type dimensions ---
         if PIPELINE_MODE == 'process' and FILTER_DICT:
-            logger.debug(f"Applying 'OTHER' label to filtered rows based on FILTER_DICT: {FILTER_DICT}")
+            logger.debug(f"Applying default labels to filtered rows based on FILTER_DICT: {FILTER_DICT}")
 
             # Build a combined condition for all filter criteria
             combined_condition = None
@@ -94,25 +111,54 @@ def rehydrate_data():
                 # Create condition for this column
                 col_condition = rehydrated_df[col].isin(values_to_filter)
 
-                # Combine with previous conditions using OR (any match should be labeled OTHER)
+                # Combine with previous conditions using OR (any match should be labeled with default)
                 if combined_condition is None:
                     combined_condition = col_condition
                 else:
                     combined_condition = combined_condition | col_condition
 
-            # Apply 'OTHER' label to rows matching filter AND without classification
+            # Apply default label (first category) to rows matching filter for all label-type dimensions
             if combined_condition is not None:
-                condition = combined_condition & rehydrated_df['classification'].isnull()
-                count_to_label = condition.sum()
+                total_labeled = 0
+                for dim_name, dim_config in CLASSIFICATION_DIMENSIONS.items():
+                    if dim_config.type == 'label':
+                        # Only apply to label-type dimensions
+                        if dim_name in rehydrated_df.columns:
+                            condition = combined_condition & rehydrated_df[dim_name].isnull()
+                            count_to_label = condition.sum()
 
-                if count_to_label > 0:
-                    rehydrated_df.loc[condition, 'classification'] = 'OTHER'
-                    logger.debug(f"Labeled {count_to_label} rows as 'OTHER'")
-                else:
-                    logger.debug("No rows found matching filter criteria with null classification")
+                            if count_to_label > 0:
+                                default_label = dim_config.categories[0]
+                                rehydrated_df.loc[condition, dim_name] = default_label
+                                logger.debug(f"Labeled {count_to_label} rows as '{default_label}' for dimension '{dim_name}'")
+                                total_labeled += count_to_label
+                        else:
+                            logger.warning(f"Label dimension '{dim_name}' not found in rehydrated data")
+
+                    else:
+                        # For graded dimensions, set default: 1.0 at first position, 0.0 for others
+                        for category in dim_config.categories:
+                            col_name = f"{dim_name}_{category}"
+                            if col_name in rehydrated_df.columns:
+                                # Check if this category column is null for rows matching filter
+                                condition = combined_condition & rehydrated_df[col_name].isnull()
+                                count_to_label = condition.sum()
+
+                                if count_to_label > 0:
+                                    # First category gets 1.0, others get 0.0
+                                    default_value = 1.0 if category == dim_config.categories[0] else 0.0
+                                    rehydrated_df.loc[condition, col_name] = default_value
+                                    if category == dim_config.categories[0]:
+                                        logger.debug(f"Set default graded values for {count_to_label} rows in dimension '{dim_name}'")
+                                        total_labeled += count_to_label
+                            else:
+                                logger.warning(f"Graded dimension column '{col_name}' not found in rehydrated data")
+
+                if total_labeled == 0:
+                    logger.debug("No rows found matching filter criteria with null label dimensions")
             else:
                 logger.debug("No valid filter columns found in rehydrated data")
-        # --- END NEW LOGIC ---
+        # --- END FILTER LOGIC ---
 
         # Drop the temporary hash column if you want
         rehydrated_df = rehydrated_df.drop(columns=[HASH_ID_COLUMN])

@@ -5,10 +5,10 @@ import pandas as pd
 from loguru import logger
 
 # --- Configuration ---
-SOURCE_DIR = "../Data/CRS/classified_batches"
-FINAL_FILE = "../Data/CRS/classified_projects.parquet"
+SOURCE_DIR = ""
+FINAL_FILE = ""
 # This MUST match the ID column in classifier.py
-ID_COLUMN = "text_hash"
+ID_COLUMN = ""
 
 def merge_batches():
     logger.info(f"Starting merge from {SOURCE_DIR}")

@@ -7,10 +7,10 @@ from loguru import logger
 
 # --- Configuration ---
 # This file name will be SET BY main.py
-REHYDRATED_EVAL_FILE = "default_evaluation_rehydrated.parquet"
+REHYDRATED_EVAL_FILE = ""
 
-TRUE_LABEL_COL = "HandClassified"
-PRED_LABEL_COL = "classification"
+TRUE_LABEL_COL = ""
+PRED_LABEL_COL = ""
 
 # Define all possible class labels
 LABELS = []

@@ -9,12 +9,12 @@ import pandas as pd
 
 # --- Configuration ---
 # These are now DEFAULTS and will be overridden by main.py
-SOURCE_FILE = "large_project_data.parquet"
-UNIQUE_TEXTS_FILE = "unique_texts_to_classify.parquet"
+SOURCE_FILE = ""
+UNIQUE_TEXTS_FILE = ""
 
-TEXT_COL = "text"
-HASH_ID_COLUMN = "text_hash"
-EVALUATION_COL = "HandClassified"
+TEXT_COL = ""
+HASH_ID_COLUMN = ""
+EVALUATION_COL = ""
 
 # Dictionary of columns and values to filter OUT (exclude from classification)
 # Example: {"SectorCode": [720.0, 730.0], "Status": ["Cancelled"]}

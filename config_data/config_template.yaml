@@ -16,6 +16,8 @@ mode: process
 # Input/Output Settings
 input_file: "data/interim/CRS-testset.parquet"
 prompt_file: "config_data/prompts/prompt_prefiltering.md"
+examples_file: "config_data/prompts/examples_adaptation_types.md"
+
 
 # Output directory structure
 # All intermediate and final files will be created under: /pipeline_data/{base_name}_pipeline_data/
@@ -30,10 +32,40 @@ num_workers: 7
 text_hash_id: "text_hash"
 text_column: "text"
 
-# Classification Labels
-labels:
-  - ADAPTATION
-  - OTHER
+# Classification Configuration
+# Define classification dimensions with either 'label' or 'graded' type
+classification_dimensions:
+  # Example: Simple label classification (replaces old 'labels' format)
+  adaptation_classification:
+    type: label
+    categories:
+      - OTHER # First label in the list is the default label
+      - ADAPTATION
+
+  # Example: Graded classification with normalization
+  # area_of_focus:
+  #   type: graded
+  #   normalize: true  # Normalize scores to sum to 1.0 (default: true)
+  #   categories:
+  #     - Food
+  #     - Water
+  #     - Health
+  #     - Ecosystem Services
+  #     - Human Habitat
+  #     - Infrastructure
+  #     - Other
+
+  # Example: Graded classification without normalization
+  # asset_type:
+  #   type: graded
+  #   normalize: false  # Keep raw scores from model
+  #   categories:
+  #     - Hard / Structural Measures
+  #     - Soft / Institutional and Capacity Measures
+  #     - Information & Knowledge Measures
+  #     - Ecosystem-based Adaptation (NbS)
+  #     - Social & Behavioral Measures
+  #     - Other Assets
 
 # Data Filtering
 # Example: {"SectorCode": [720.0, 730.0], "Status": ["Cancelled"]}
