@@ -8,7 +8,7 @@ from mt_module.pipeline import pipeline_utils
 import pandas as pd
 
 # --- Configuration ---
-# These are now DEFAULTS and will be overridden by main.py
+# These are now DEFAULTS and will be overridden by pipeline_coordinator.py
 SOURCE_FILE = ""
 UNIQUE_TEXTS_FILE = ""
 

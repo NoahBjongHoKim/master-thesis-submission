@@ -34,18 +34,16 @@ def get_output_columns():
     Get all output column names based on classification dimensions.
 
     Returns:
-        List of column names to read from the classified file
+        List of column names to read from the classified file.
     """
     output_columns = []
 
     for dim_name, dim_config in CLASSIFICATION_DIMENSIONS.items():
         if dim_config.type == 'label':
-            # Single column for label type
             output_columns.append(dim_name)
-        else:  # graded type
-            # Multiple columns: {dimension_name}_{category}
-            for category in dim_config.categories:
-                output_columns.append(f"{dim_name}_{category}")
+        elif dim_config.type == 'prompt_chain':
+            output_columns.append(dim_config.parent.store_primary_as)
+            output_columns.extend(dim_config.children.keys())
 
     return output_columns
 
@@ -117,16 +115,14 @@ def rehydrate_data():
                 else:
                     combined_condition = combined_condition | col_condition
 
-            # Apply default label (first category) to rows matching filter for all label-type dimensions
+            # Apply defaults to filtered rows for each dimension type
             if combined_condition is not None:
                 total_labeled = 0
                 for dim_name, dim_config in CLASSIFICATION_DIMENSIONS.items():
                     if dim_config.type == 'label':
-                        # Only apply to label-type dimensions
                         if dim_name in rehydrated_df.columns:
                             condition = combined_condition & rehydrated_df[dim_name].isnull()
                             count_to_label = condition.sum()
-
                             if count_to_label > 0:
                                 default_label = dim_config.categories[0]
                                 rehydrated_df.loc[condition, dim_name] = default_label
@@ -135,24 +131,23 @@ def rehydrate_data():
                         else:
                             logger.warning(f"Label dimension '{dim_name}' not found in rehydrated data")
 
-                    else:
-                        # For graded dimensions, set default: 1.0 at first position, 0.0 for others
-                        for category in dim_config.categories:
-                            col_name = f"{dim_name}_{category}"
-                            if col_name in rehydrated_df.columns:
-                                # Check if this category column is null for rows matching filter
-                                condition = combined_condition & rehydrated_df[col_name].isnull()
-                                count_to_label = condition.sum()
+                    elif dim_config.type == 'prompt_chain':
+                        # primary label column defaults to "other"
+                        primary_col = dim_config.parent.store_primary_as
+                        if primary_col in rehydrated_df.columns:
+                            condition = combined_condition & rehydrated_df[primary_col].isnull()
+                            count_to_label = condition.sum()
+                            if count_to_label > 0:
+                                rehydrated_df.loc[condition, primary_col] = "other"
+                                logger.debug(f"Set default primary label 'other' for {count_to_label} rows in dimension '{dim_name}'")
+                                total_labeled += count_to_label
 
-                                if count_to_label > 0:
-                                    # First category gets 1.0, others get 0.0
-                                    default_value = 1.0 if category == dim_config.categories[0] else 0.0
-                                    rehydrated_df.loc[condition, col_name] = default_value
-                                    if category == dim_config.categories[0]:
-                                        logger.debug(f"Set default graded values for {count_to_label} rows in dimension '{dim_name}'")
-                                        total_labeled += count_to_label
-                            else:
-                                logger.warning(f"Graded dimension column '{col_name}' not found in rehydrated data")
+                        # all child binary columns default to 0
+                        for child_name in dim_config.children:
+                            if child_name in rehydrated_df.columns:
+                                condition = combined_condition & rehydrated_df[child_name].isnull()
+                                if condition.sum() > 0:
+                                    rehydrated_df.loc[condition, child_name] = 0
 
                 if total_labeled == 0:
                     logger.debug("No rows found matching filter criteria with null label dimensions")

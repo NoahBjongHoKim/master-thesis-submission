@@ -1,1 +1,1 @@
-from mt_module.pipeline.main import main, run_pipeline
+from mt_module.pipeline.pipeline_coordinator import run_pipeline

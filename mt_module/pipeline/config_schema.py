@@ -3,41 +3,111 @@ Configuration schema for the Classification Pipeline using Pydantic.
 Provides type checking and validation for configuration files.
 """
 
-from typing import List, Dict, Any, Optional, Literal, Union
-from pydantic import BaseModel, Field, field_validator, model_validator
+from typing import Annotated, List, Dict, Any, Optional, Literal, Union
+from pydantic import BaseModel, Discriminator, Field, Tag, field_validator, model_validator
 from pathlib import Path
 import yaml
 from mt_module.config import PROJ_ROOT, DATA_DIR
 
 
 class ClassificationDimension(BaseModel):
-    """Configuration for a single classification dimension."""
+    """Configuration for a single-label classification dimension."""
 
-    type: Literal['label', 'graded'] = Field(
+    type: Literal['label'] = Field(
         ...,
-        description="Classification type: 'label' for single label output, 'graded' for scored categories"
+        description="Classification type: 'label' for single label output."
     )
 
     categories: List[str] = Field(
         ...,
-        min_length=1,
-        description="List of category labels for this dimension"
+        description="List of valid category labels for this dimension."
     )
 
-    normalize: bool = Field(
-        default=True,
-        description="For graded type: whether to normalize scores to sum to 1.0. Ignored for label type."
+    output_field: Optional[str] = Field(
+        default=None,
+        description="JSON key to extract the label from in the LLM response. "
+                    "When set, the response is parsed as JSON and this key is read. "
+                    "When None, the raw response text is scanned for category strings (legacy behaviour)."
     )
-
-    @model_validator(mode='after')
-    def validate_normalize_for_label(self):
-        """Warn if normalize is set for label type (it will be ignored)."""
-        if self.type == 'label' and not self.normalize:
-            print(f"Warning: 'normalize' field is ignored for classification type 'label'")
-        return self
 
     class Config:
         extra = 'forbid'
+
+
+class PromptChainChild(BaseModel):
+    """Configuration for a single child prompt in a prompt chain."""
+
+    prompt_file: str = Field(
+        ...,
+        description="Path to the child prompt file."
+    )
+
+    output_field: str = Field(
+        ...,
+        description="Key to read from the child's JSON response (e.g. 'is_climate_linked')."
+    )
+
+    class Config:
+        extra = 'forbid'
+
+
+class PromptChainParent(BaseModel):
+    """Configuration for the parent prompt in a prompt chain."""
+
+    prompt_file: str = Field(
+        ...,
+        description="Path to the parent prompt file."
+    )
+
+    examples_file: str = Field(
+        ...,
+        description="Path to the examples file for the parent prompt."
+    )
+
+    output_fields: Dict[str, str] = Field(
+        ...,
+        description="Maps logical names ('primary', 'secondary') to the actual JSON keys the parent returns."
+    )
+
+    store_primary_as: str = Field(
+        ...,
+        description="Column name under which the primary label is stored in the output."
+    )
+
+    class Config:
+        extra = 'forbid'
+
+
+class PromptChainDimension(BaseModel):
+    """Configuration for a prompt-chain classification dimension (parent -> children)."""
+
+    type: Literal['prompt_chain'] = Field(
+        ...,
+        description="Classification type: 'prompt_chain' for a parent-then-children prompt flow."
+    )
+
+    parent: PromptChainParent = Field(
+        ...,
+        description="Parent prompt configuration."
+    )
+
+    children: Dict[str, PromptChainChild] = Field(
+        ...,
+        description="Child prompts keyed by label name. A child only runs if its key appears in the parent's output."
+    )
+
+    class Config:
+        extra = 'forbid'
+
+
+# Discriminated union: Pydantic routes to the correct model based on the `type` field.
+ClassificationDimensionUnion = Annotated[
+    Union[
+        Annotated[PromptChainDimension, Tag("prompt_chain")],
+        Annotated[ClassificationDimension, Tag("label")],
+    ],
+    Discriminator("type"),
+]
 
 
 class PipelineConfig(BaseModel):
@@ -47,6 +117,12 @@ class PipelineConfig(BaseModel):
     mode: Literal['process', 'evaluate'] = Field(
         ...,
         description="Pipeline mode: 'process' for large datasets, 'evaluate' for test sets with evaluation"
+    )
+
+    # Model Settings
+    llm_name: str = Field(
+        default="deepseek-chat",
+        description="Name of the language model to use for classification."
     )
 
     # Input/Output Settings
@@ -94,6 +170,11 @@ class PipelineConfig(BaseModel):
         description="Number of worker threads"
     )
 
+    prompt_repetition: bool = Field(
+        default=False,
+        description="Enable or disable prompt repetition."
+    )
+
     # Text Processing Settings
     text_hash_id: str = Field(
         default="text_hash",
@@ -106,9 +187,9 @@ class PipelineConfig(BaseModel):
     )
 
     # Classification Settings
-    classification_dimensions: Dict[str, ClassificationDimension] = Field(
+    classification_dimensions: Dict[str, ClassificationDimensionUnion] = Field(
         ...,
-        description="Dictionary of classification dimensions. Each key is a dimension name, value is a ClassificationDimension config."
+        description="Dictionary of classification dimensions. Each value is either a 'label' dimension or a 'prompt_chain' dimension."
     )
 
     filter_dict: Dict[str, Any] = Field(
@@ -121,17 +202,44 @@ class PipelineConfig(BaseModel):
         description="Columns to include in classification"
     )
 
+    # RAG Settings
+    rag_enabled: bool = Field(
+        default=False,
+        description="Enable or disable Retrieval-Augmented Generation (RAG)."
+    )
+
+    pdf_documents_path: Optional[str] = Field(
+        default=None,
+        description="Path to the directory containing PDF documents for RAG."
+    )
+
+    vector_store_path: Optional[str] = Field(
+        default=None,
+        description="Path to save or load the FAISS vector store."
+    )
+
+    retrieval_top_k: int = Field(
+        default=4,
+        gt=0,
+        description="Number of documents to retrieve from the vector store for context."
+    )
+    
+    embedding_model_name: str = Field(
+        default="all-MiniLM-L6-v2",
+        description="The Hugging Face model to use for embeddings."
+    )
+
     # Cleanup Settings
     cleanup_intermediate_files: bool = Field(
         default=True,
         description="Whether to delete intermediate files after pipeline completion"
     )
 
-    @field_validator('input_file', 'prompt_file')
+    @field_validator('input_file', 'prompt_file', 'examples_file')
     @classmethod
     def validate_file_exists(cls, v: str, info) -> str:
         """Validate that required files exist."""
-        if not Path(v).exists():
+        if v and not Path(v).exists():
             raise ValueError(f"{info.field_name} does not exist: {v}")
         return v
 
@@ -139,10 +247,39 @@ class PipelineConfig(BaseModel):
     @classmethod
     def validate_file_extension(cls, v: str) -> str:
         """Validate that input file has correct extension."""
-        ext = Path(v).suffix.lower()
-        if ext not in ['.csv', '.parquet']:
-            raise ValueError(f"Input file must be .csv or .parquet, got {ext}")
+        if v:
+            ext = Path(v).suffix.lower()
+            if ext not in ['.csv', '.parquet']:
+                raise ValueError(f"Input file must be .csv or .parquet, got {ext}")
         return v
+        
+    @model_validator(mode='after')
+    def validate_prompt_chain_files(self):
+        """Validate that all prompt files referenced inside prompt_chain dimensions exist."""
+        for dim_name, dim_config in self.classification_dimensions.items():
+            if dim_config.type == 'prompt_chain':
+                for label, path in [
+                    ('parent.prompt_file', dim_config.parent.prompt_file),
+                    ('parent.examples_file', dim_config.parent.examples_file),
+                ]:
+                    if not Path(path).exists():
+                        raise ValueError(f"Dimension '{dim_name}': {label} does not exist: {path}")
+                for child_name, child in dim_config.children.items():
+                    if not Path(child.prompt_file).exists():
+                        raise ValueError(
+                            f"Dimension '{dim_name}': children.{child_name}.prompt_file does not exist: {child.prompt_file}"
+                        )
+        return self
+
+    @model_validator(mode='after')
+    def validate_rag_settings(self):
+        """Validate RAG settings if RAG is enabled."""
+        if self.rag_enabled:
+            if not self.pdf_documents_path:
+                raise ValueError("`pdf_documents_path` must be set when RAG is enabled.")
+            if not self.vector_store_path:
+                raise ValueError("`vector_store_path` must be set when RAG is enabled.")
+        return self
 
     @model_validator(mode='after')
     def validate_batch_size_for_evaluation(self):
@@ -159,25 +296,14 @@ class PipelineConfig(BaseModel):
 def load_config(config_path: str | Path) -> PipelineConfig:
     """
     Load and validate configuration from a YAML file.
-
-    Args:
-        config_path: Path to the YAML configuration file (str or Path)
-
-    Returns:
-        PipelineConfig: Validated configuration object
-
-    Raises:
-        FileNotFoundError: If config file doesn't exist
-        ValueError: If config validation fails
     """
-    config_file = Path(config_path)  # Converts str to Path, or keeps Path as-is
+    config_file = Path(config_path)
     if not config_file.exists():
         raise FileNotFoundError(f"Configuration file not found: {config_path}")
 
     with open(config_file, 'r') as f:
         config_dict = yaml.safe_load(f)
 
-    # Validate and parse with Pydantic
     try:
         config = PipelineConfig(**config_dict)
         print(f"✓ Configuration loaded and validated successfully from {config_path}")
@@ -186,43 +312,6 @@ def load_config(config_path: str | Path) -> PipelineConfig:
         print(f"✗ Configuration validation failed:")
         raise ValueError(f"Invalid configuration: {e}")
 
-
-def create_example_config(output_path: str = "config_example.yaml"):
-    """
-    Create an example configuration file with all options documented.
-
-    Args:
-        output_path: Path where to save the example config
-    """
-    example_config = {
-        'mode': 'process',
-        'input_file': str(DATA_DIR / "raw" / "your_input_file.parquet"),
-        'prompt_file': str(PROJ_ROOT / "Code" / "Prompts" / "prompt_prefiltering.md"),
-        'include_recipient': False,
-        'output_base_dir': str(DATA_DIR / "interim"),
-        'batch_size': 10000,
-        'max_requests': 70,
-        'num_workers': 7,
-        'text_hash_id': 'text_hash',
-        'text_column': 'text',
-        'labels': [
-            'CLIMATE CHANGE DISASTER',
-            'NATURAL DISASTER',
-            'CONFLICTS',
-            'EPIDEMICS',
-            'OTHER'
-        ],
-        'filter_dict': {},
-        'classify_cols': [],
-        'cleanup_intermediate_files': True
-    }
-
-    with open(output_path, 'w') as f:
-        yaml.dump(example_config, f, default_flow_style=False, sort_keys=False)
-
-    print(f"Example configuration file created at: {output_path}")
-
-
 if __name__ == "__main__":
-    # Create example config when run directly
-    create_example_config()
+    # Example of creating an example config, can be adapted as needed
+    pass

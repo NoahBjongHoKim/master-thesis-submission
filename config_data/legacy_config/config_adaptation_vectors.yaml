@@ -1,0 +1,52 @@
+mode: process
+
+# Input/Output Settings
+input_file: "data/interim/CRS-classified-testset.csv"
+prompt_file: "config_data/prompts/prompt_adaptation_vectors.md"
+examples_file: "config_data/prompts/examples_adaptation_vectors.md"
+
+
+# Output directory structure
+output_base_dir: "/Users/noahkim/Library/Mobile Documents/com~apple~CloudDocs/Documents/Studium/Master_Thesis/mt-repository/data/interim/pipeline_data"
+
+# Processing Settings
+batch_size: 5000
+max_requests: 70
+num_workers: 7
+llm_name: "deepseek-chat"
+prompt_repetition: false
+
+# Text Processing Settings
+text_hash_id: "text_hash"
+text_column: "text"
+
+# Classification Configuration
+classification_dimensions:
+  adaptation_vectors:
+    type: multilabel
+    categories:
+      - food_sens
+      - food_adcap
+      - health_sens
+      - health_adcap
+      - water_sens
+      - water_adcap
+      - ecosys_sens
+      - ecosys_adcap
+      - habitat_sens
+      - habitat_adcap
+      - infr_sens
+      - infr_adcap
+      - other_vuln
+
+filter_dict: {}
+classify_cols: []
+
+# Cleanup Settings
+cleanup_intermediate_files: true
+
+# RAG Settings
+rag_enabled: false
+pdf_documents_path: /Users/noahkim/Library/Mobile Documents/com~apple~CloudDocs/Documents/Studium/Master_Thesis/mt-repository/data/external/rag_pdfs
+vector_store_path: /Users/noahkim/Library/Mobile Documents/com~apple~CloudDocs/Documents/Studium/Master_Thesis/mt-repository/data/interim/vector_store
+retrieval_top_k: 4

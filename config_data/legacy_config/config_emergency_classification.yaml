@@ -6,7 +6,7 @@
 # Example usage:
 #   1. Copy this file: cp config_template.yaml my_config.yaml
 #   2. Edit my_config.yaml with your settings
-#   3. Run: python main.py my_config.yaml
+#   3. Run: python pipeline_coordinator.py my_config.yaml
 
 # Pipeline mode: 'process' or 'evaluate'
 # - 'process': Run end-to-end classification on a large dataset

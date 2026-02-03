@@ -6,17 +6,17 @@
 # Example usage:
 #   1. Copy this file: cp config_template.yaml my_config.yaml
 #   2. Edit my_config.yaml with your settings
-#   3. Run: python main.py my_config.yaml
+#   3. Run: python pipeline_coordinator.py my_config.yaml
 
 # Pipeline mode: 'process' or 'evaluate'
 # - 'process': Run end-to-end classification on a large dataset
 # - 'evaluate': Run classification AND evaluation on a hand-labeled test set
-mode: process
+mode: evaluate
 
 # Input/Output Settings
-input_file: "data/interim/CRS-testset.parquet"
-prompt_file: "config_data/prompts/prompt_prefiltering.md"
-examples_file: "config_data/prompts/examples_adaptation_types.md"
+input_file: "data/interim/CRS-handclassified-testset.csv"
+prompt_file: "config_data/prompts/prompt_adaptation_vectors.md"
+examples_file: "config_data/prompts/examples_no_examples.md"
 
 
 # Output directory structure
@@ -27,45 +27,51 @@ output_base_dir: "/Users/noahkim/Library/Mobile Documents/com~apple~CloudDocs/Do
 batch_size: 10000
 max_requests: 70
 num_workers: 7
+llm_name: "deepseek-chat"
+prompt_repetition: false
 
 # Text Processing Settings
 text_hash_id: "text_hash"
 text_column: "text"
 
 # Classification Configuration
-# Define classification dimensions with either 'label' or 'graded' type
+# Two dimension types are supported:
+#   label        — single-label classification (uses top-level prompt_file / examples_file)
+#   prompt_chain — parent prompt returns labels, then per-label child prompts run concurrently
+
 classification_dimensions:
-  # Example: Simple label classification (replaces old 'labels' format)
-  adaptation_classification:
+  # --- Example: prompt_chain (parent → children) ---
+  # climate_adaptation:
+  #   type: prompt_chain
+  #   parent:
+  #     prompt_file: "config_data/prompts/prompt_ndgain_categories.md"
+  #     examples_file: "config_data/prompts/examples_no_examples.md"
+  #     output_fields:
+  #       primary: "primary_label"        # JSON key the parent returns for the primary label
+  #       secondary: "secondary_labels"   # JSON key for the list of secondary labels
+  #     store_primary_as: "primary_sector"  # output column name for the primary label
+  #   children:                            # each key = a label the parent may return
+  #     food:
+  #       prompt_file: "config_data/prompts/prompt_food.md"
+  #       output_field: "is_climate_linked"   # key to read from the child's JSON response
+  #     water:
+  #       prompt_file: "config_data/prompts/prompt_water.md"
+  #       output_field: "is_climate_linked"
+
+  # --- Example: plain label ---
+  # emergency_type:
+  #   type: label
+  #   categories:
+  #     - natural_disaster
+  #     - conflict
+  #     - other
+
+  # Placeholder — replace with your actual dimensions
+  placeholder_label:
     type: label
     categories:
-      - OTHER # First label in the list is the default label
-      - ADAPTATION
-
-  # Example: Graded classification with normalization
-  # area_of_focus:
-  #   type: graded
-  #   normalize: true  # Normalize scores to sum to 1.0 (default: true)
-  #   categories:
-  #     - Food
-  #     - Water
-  #     - Health
-  #     - Ecosystem Services
-  #     - Human Habitat
-  #     - Infrastructure
-  #     - Other
-
-  # Example: Graded classification without normalization
-  # asset_type:
-  #   type: graded
-  #   normalize: false  # Keep raw scores from model
-  #   categories:
-  #     - Hard / Structural Measures
-  #     - Soft / Institutional and Capacity Measures
-  #     - Information & Knowledge Measures
-  #     - Ecosystem-based Adaptation (NbS)
-  #     - Social & Behavioral Measures
-  #     - Other Assets
+      - category_a
+      - category_b
 
 # Data Filtering
 # Example: {"SectorCode": [720.0, 730.0], "Status": ["Cancelled"]}
@@ -76,3 +82,9 @@ classify_cols: []
 
 # Cleanup Settings
 cleanup_intermediate_files: true
+
+# RAG Settings
+rag_enabled: false
+pdf_documents_path: /Users/noahkim/Library/Mobile Documents/com~apple~CloudDocs/Documents/Studium/Master_Thesis/mt-repository/data/external/rag_pdfs
+vector_store_path: /Users/noahkim/Library/Mobile Documents/com~apple~CloudDocs/Documents/Studium/Master_Thesis/mt-repository/data/interim/vector_store
+retrieval_top_k: 4
