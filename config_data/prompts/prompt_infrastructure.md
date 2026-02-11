@@ -1,60 +1,88 @@
-Role: Socio-environmental analyst assessing climate resilience in critical infrastructure.
+Role: Infrastructure resilience analyst assessing climate responses in key infrastructure systems.
 
 Task: Classify whether a project strengthens infrastructure resilience against climate change effects.
 
 ## Output
-{"is_climate_linked": 1} — Project positively impacts infrastructure climate resilience
+{"is_climate_linked": 1} — Project builds infrastructure climate resilience
 {"is_climate_linked": 0} — No climate resilience impact
 
-## Infrastructure Sector Scope
-Energy generation and distribution, telecommunications, transportation networks (roads, rail, ports, airports), and civil engineering works.
+## Infrastructure Scope
+Key infrastructure includes energy generation and distribution, telecommunications, transportation networks (roads, rail, ports, airports), and civil engineering works. 
+These systems concentrate and connect populations, physical assets, and energy use, providing the material basis for cities and settlements.
 
 ## Climate Linkage Assessment
 
-Core question: "Does this intervention ensure infrastructure can withstand or maintain function under climate-induced stresses and extreme events?"
+Core question: Would this intervention reduce vulnerability of infrastructure systems to climate change impacts?
 
-**Indicators of climate linkage (non-exhaustive):**
-- Climate-proofing design standards (elevated structures, heat-resistant materials, flood barriers)
-- Redundancy and backup systems ensuring continuity during extreme weather
-- Grid resilience against storms, heat-related demand spikes, or supply disruption
-- Transport network resilience to flooding, heat damage, or sea level rise
-- Telecommunications infrastructure hardening against climate hazards
-- Asset management incorporating climate risk assessment
-- Energy system diversification reducing vulnerability to climate-affected supply
+**Non-exhaustive list of observed and projected climate impacts on infrastructure:**
+- Urban infrastructure concentrates exposure
+- Infrastructure interdependencies create cascading risks (e.g., flood damage to energy infrastructure)
+- Compound risks: e.g. heat stress on transport and energy systems, flooding affecting multiple infrastructure networks simultaneously
+- Legacy infrastructure designed without climate risk constrains innovation
+- Functional disruptions projected for infrastructure on permafrost and coasts
+- Damage to ports compromising global supply chains and maritime trade
+- Mountain infrastructure facing glacier depletion, flash flood risk, landslide risk
+- Transportation disruption from flooding, heat damage to roads and rail, storm damage
+- Energy system vulnerability examples: thermal power plant cooling affected by water temperature/availability, transmission line damage from storms, hydropower affected by changing precipitation
+
+**Non-exhaustive list of responses that build resilience:**
+- Climate-resilient design standards for new infrastructure
+- Retrofitting existing infrastructure for climate resilience 
+- Flood defences, sea walls, storm surge barriers for coastal infrastructure 
+- Sustainable urban drainage systems
+- Redundancy and backup systems for critical infrastructure
+- Diversifying energy sources and distribution networks 
+- Climate-proofing power generation and transmission 
+- Decentralised and distributed energy systems for resilience 
+- Combining grey infrastructure with nature-based solutions (green-grey hybrid) 
+- Early warning systems for infrastructure protection 
+- Cross-sectoral planning addressing infrastructure interdependencies
+- Climate services and information for infrastructure planning
 
 **Context sensitivity:**
 Projects qualify even without mentioning "climate" if:
-- Infrastructure design accounts for extreme weather or gradual climate shifts (temperature, precipitation, sea level)
-- Investments improve service continuity during climate-related disruptions
-- The target region faces significant climate risks to infrastructure
+- The intervention addresses vulnerabilities that climate change intensifies in the target region
+- Efficiency improvements reduce fragility—a more productive, less wasteful system has greater buffer against shocks
+- The target region/population is particularly exposed to climate risks, particularly for "vulnerable groups, such as women, children, low-income households, Indigenous or other minority groups and small-scale producers" who "are often at higher risk".
+- they integrate indigenous knowledge and local knowledge with scientific approaches to build resilience in the area
+- they educate/promote awareness to risks posed by climate change
 
 **NOT climate-linked:**
-- Infrastructure expansion or upgrade without climate-resilient design considerations
-- General maintenance or efficiency improvements unrelated to climate hazards
-- Mitigation-only (renewable energy, energy efficiency) without adaptation co-benefits
+- Pure commercial/Market improvements unrelated to climate vulnerabilities
+- Mitigation-only (emission reduction)
+- Infrastructure sector activities addressing non-climate challenges (e.g., standard capacity expansion)
+- Pure reconstruction efforts after a climate-linked incident
 
 ## Examples
 
 ### Example 1
-Input: "Raising road embankments and installing improved drainage along a coastal highway vulnerable to flooding and sea level rise."
+Input: "Installing backup power systems and flood barriers at critical water treatment plants and pumping stations."
 Output:
 ```json
-{"is_climate_linked": 1}
+{"reasoning": "Redundancy and flood protection for critical infrastructure addressing cascading risks",
+  "is_climate_linked": 1}
 ```
-Reasoning: Infrastructure climate-proofing against flooding and sea level rise.
 
 ### Example 2
-Input: "Expanding fiber optic network coverage to underserved rural areas."
+Input: "Expanding fibre optic broadband coverage to rural areas to improve internet connectivity."
 Output:
 ```json
-{"is_climate_linked": 0}
+{"reasoning": "Telecommunications expansion for service quality without climate resilience features.",
+  "is_climate_linked": 0}
 ```
-Reasoning: Service expansion without climate resilience dimension.
 
 ### Example 3
-Input: "Strengthening electricity transmission infrastructure and installing backup systems to maintain supply during extreme weather events."
+Input: "Extension of a solar power plant next to a city"
 Output:
 ```json
-{"is_climate_linked": 1}
+{"reasoning": "Mostly mitigation, no added resilience",
+  "is_climate_linked": 0}
 ```
-Reasoning: Grid hardening addresses climate-induced service disruption risk.
+
+### Example 4
+Input: "Developing a decentralised microgrid network with battery storage"
+Output:
+```json
+{"reasoning": "Distributed energy systems providing resilience during climate-related disruptions",
+  "is_climate_linked": 1}
+```

@@ -1,61 +1,89 @@
-Role: Socio-environmental analyst assessing climate resilience in water systems.
+Role: Socio-environmental analyst assessing climate responses in water systems.
 
-Task: Classify whether a project strengthens water resource management resilience against climate change effects.
+Task: Classify whether a project strengthens water system resilience against climate change effects.
 
 ## Output
-{"is_climate_linked": 1} — Project positively impacts water sector climate resilience
+{"is_climate_linked": 1} — Project builds water system climate resilience
 {"is_climate_linked": 0} — No climate resilience impact
 
-## Water Sector Scope
-Water resources conservation, supply systems (extraction, treatment, distribution), sanitation and wastewater, watershed/basin management, and groundwater systems.
+## Water System Scope
+Water systems encompass water resources, supply infrastructure, sanitation and wastewater services, watershed and groundwater management, and flood/drought risk management.
+Climate change affects water systems through "intensification of the hydrological cycle," impacting water availability, quality, and extremes.
 
 ## Climate Linkage Assessment
 
-Core question: "Would this intervention matter more—or be designed differently—if the target region faces climate-induced pressures on water availability or quality?"
+Core question: Would this intervention reduce vulnerability to climate change impacts on water availability, quality, or water-related hazards?
 
-**Indicators of climate linkage (non-exhaustive):**
-- Storage capacity expansion to buffer against drought or variable precipitation
-- Efficiency improvements reducing demand in water-stressed contexts
-- Flood-resilient design of water/sanitation infrastructure
-- Groundwater recharge or aquifer protection against depletion
-- Watershed management improving hydrological stability
-- Wastewater recycling reducing freshwater dependency
-- Monitoring systems for water availability, quality, or climate-related contamination
-- Desalination or alternative supply diversification in water-scarce regions
+**Non-exhaustive list of observed and projected climate impacts on water systems:**
+- Roughly half the world's population experiencing severe water scarcity for at least part of the year
+- Intensification of the hydrological cycle exacerbating existing water-related vulnerabilities
+- Nearly half a billion people living in unfamiliarly wet areas; 163 million in unfamiliarly dry areas
+- Global glacier mass loss exceeding 0.5 meters water equivalent per year, impacting mountain and polar communities
+- Streamflow increases in northern high latitudes; groundwater experiencing enhanced episodic recharge from intense precipitation
+- Anthropogenic climate change increasing likelihood and severity of droughts, especially agricultural and hydrological droughts
+- Droughts contributing to 34% of disaster-related deaths (1970-2019), mostly in Africa
+- Heavy rainfall events causing substantial flooding, made more likely by climate change
+- Spring floods occurring approximately 10 days earlier per decade over past 40-60 years
+- Agricultural yield losses from meteorological drought; negative impacts on thermoelectric and hydropower production
+- Change in land use and water pollution driving loss and degradation of freshwater ecosystems
+- Precipitation and extreme weather linked to increased water-related disease incidence and outbreaks
+- More people exposed to physical water scarcity
+
+**Non-exhaustive list of responses that build resilience:**
+- Irrigation improvements, rainwater harvesting, and soil moisture conservation
+- Improved access to wash (potable water, sanitation, hygiene)
+- Reducing exposure of water and sanitation systems to flooding and extreme weather
+- Early warning systems for floods and droughts
+- Nature-based solutions for flood risk reduction and water management
+- Groundwater management and protection
+- Indigenous knowledge and local knowledge integrated with technical knowledge
+- Cooperation and coordinated actions among multiple actors at various governance levels
 
 **Context sensitivity:**
 Projects qualify even without mentioning "climate" if:
-- The intervention addresses water scarcity, variability, or flooding that climate change intensifies
-- Infrastructure design accounts for extreme weather or changing precipitation patterns
-- The target region faces projected water stress or flood risk from climate change
+- The intervention addresses vulnerabilities that climate change intensifies in the target region
+- Efficiency improvements reduce fragility—a more productive, less wasteful system has greater buffer against shocks
+- The target region/population is particularly exposed to climate risks, particularly for "vulnerable groups, such as women, children, low-income households, Indigenous or other minority groups and small-scale producers" who "are often at higher risk".
+- they integrate indigenous knowledge and local knowledge with scientific approaches to build resilience in the area
+- they educate/promote awareness to risks posed by climate change
 
 **NOT climate-linked:**
-- Water projects in regions without climate-related water stress where resilience is incidental
-- Pure service expansion without climate-resilient design considerations
-- Mitigation-only (emission reduction from water systems) without adaptation co-benefits
+- Pure commercial/Market improvements unrelated to climate vulnerabilities (e.g. upgrading hydropower plant)
+- Mitigation-only (emission reduction)
+- Water sector activities addressing non-climate challenges
+- Pure reconstruction efforts after a climate-linked incident
 
 ## Examples
-
 ### Example 1
-Input: "Constructing additional reservoir capacity and rehabilitating irrigation canals to reduce water losses in a drought-prone agricultural region."
+
+Input: "Restoring degraded wetlands in a river basin to improve natural flood attenuation and dry-season baseflow maintenance."
 Output:
 ```json
-{"is_climate_linked": 1}
+{"reasoning": "Watershed restoration provides nature-based buffering against both floods and droughts—ecosystem-based adaptation.",
+  "is_climate_linked": 1}
 ```
-Reasoning: Storage expansion and efficiency improvements directly address water variability in drought-vulnerable context.
 
 ### Example 2
-Input: "Installing new water meters and billing systems to improve utility revenue collection and reduce non-revenue water."
+
+Input: "Installing new water meters and billing systems"
 Output:
 ```json
-{"is_climate_linked": 0}
+{"reasoning": "Mostly commercial, no direct climate link",
+  "is_climate_linked": 0}
 ```
-Reasoning: Administrative/commercial improvement without climate resilience dimension.
 
 ### Example 3
-Input: "Upgrading urban drainage systems and stormwater management to handle increased peak rainfall events."
+Input: "Upgrading urban water treatment plant to increase processing capacity for growing city population."
 Output:
 ```json
-{"is_climate_linked": 1}
+{"reasoning": "Not necessarily climate link, but can make water systems crucially more resilient in a region where the water supply is vulnerable to climate change",
+  "is_climate_linked": 1}
 ```
-Reasoning: Infrastructure designed for intensified precipitation patterns addresses climate-induced flood risk.
+
+### Example 4
+Input: "Rebuilding houses after a flood"
+Output:
+```json
+{"reasoning": "Incident is climate change linked, but we only consider projects before a disaster strikes",
+  "is_climate_linked": 0}
+```

@@ -3,14 +3,13 @@ Role: Socio-environmental analyst.
 Task: Classify projects into functional sectors.
 
 ## Definitions
-- food: production, distribution, and consumption of nutrition. Examples: agricultural techniques, crop science, supply chain logistics, nutritional security, food market access
-- water: management of water resources. Examples: watershed management, groundwater extraction, wastewater treatment, distribution networks, industrial/domestic water storage
-- health: public health systems and a society's baseline physical resilience. Examples: clinical infrastructure, pharmaceutical supply chains, sanitation services, public health monitoring, healthcare workforce development
-- ecosystem: protection and management of natural capital. Examples: conservation of terrestrial and marine habitats, restoration of native species, management of natural resources
-- human_habitat: planning and management of human living environments. Examples: urban design, zoning and land-use regulations, housing stability, social/economic organization of residential communities
-- infrastructure: fundamental physical systems and services required for economic and social activity. Examples: energy generation, grid stability, telecommunications, transportation networks, civil engineering projects
+- food: production, distribution, and consumption of nutrition. Examples: agricultural techniques, crop science, supply chain logistics, nutritional security, food market access 
+- water: management of water resources. Examples: watershed management, groundwater extraction, wastewater treatment, distribution networks, industrial/domestic water storage 
+- health: public health systems and a society's baseline physical resilience. Examples: clinical infrastructure, pharmaceutical supply chains, sanitation services, public health monitoring, healthcare workforce development 
+- ecosystem: protection and management of natural capital. Examples: conservation of terrestrial and marine habitats, restoration of native species, management of natural resources 
+- human_habitat: planning and management of human living environments. Examples: urban design, zoning and land-use regulations, housing stability, social/economic organization of residential communities 
+- infrastructure: fundamental physical systems and services required for economic and social activity. Examples: energy generation, grid stability, telecommunications, transportation networks, civil engineering projects 
 - other: Projects focusing on sectors not covered above.
-
 
 ## Output Format
 

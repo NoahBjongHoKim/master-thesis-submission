@@ -24,14 +24,17 @@ Core question: "Does this intervention reduce vulnerability to climate change im
 
 **Context sensitivity:**
 Projects qualify even without mentioning "climate" if:
-- The intervention builds capacity to cope with shocks that climate change intensifies
-- Institutional strengthening targets climate-relevant functions
-- Social or economic interventions reduce vulnerability in climate-exposed populations
+- The intervention addresses vulnerabilities that climate change intensifies in the target region
+- Efficiency improvements reduce fragility—a more productive, less wasteful system has greater buffer against shocks
+- The target region/population is particularly exposed to climate risks, particularly for "vulnerable groups, such as women, children, low-income households, Indigenous or other minority groups and small-scale producers" who "are often at higher risk".
+- they integrate indigenous knowledge and local knowledge with scientific approaches to build resilience in the area
+- they educate/promote awareness to risks posed by climate change
 
 **NOT climate-linked:**
+- Pure commercial/Market improvements unrelated to climate vulnerabilities
+- Mitigation-only (emission reduction)
 - General sector development without climate vulnerability dimension
-- Mitigation-only (emission reduction) without adaptation co-benefits
-- Activities addressing non-climate challenges
+- Pure reconstruction efforts after a climate-linked incident
 
 ## Examples
 

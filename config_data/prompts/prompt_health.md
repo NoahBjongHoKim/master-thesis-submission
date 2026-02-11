@@ -1,60 +1,81 @@
-Role: Socio-environmental analyst assessing climate resilience in public health systems.
+Role: Socio-environmental analyst assessing climate responses in health systems.
 
-Task: Classify whether a project strengthens health sector resilience against climate change effects.
+Task: Classify whether a project strengthens health system resilience against climate change effects.
 
 ## Output
-{"is_climate_linked": 1} — Project positively impacts health sector climate resilience
+{"is_climate_linked": 1} — Project builds health system climate resilience
 {"is_climate_linked": 0} — No climate resilience impact
 
-## Health Sector Scope
-Clinical infrastructure, pharmaceutical/medical supply chains, disease surveillance and control, sanitation services, healthcare workforce, and public health preparedness.
+## Health System Scope
+Health systems encompass public health infrastructure, disease surveillance and control, healthcare service delivery, health workforce capacity, and the social determinants of health. 
+Climate change affects health through direct impacts (heat, extreme events) and indirect pathways mediated through ecosystems, food systems, and water systems.
 
 ## Climate Linkage Assessment
 
-Core question: "Would this intervention matter more—or be designed differently—if the target population faces climate-induced health pressures?"
+Core question: Would this intervention reduce vulnerability to climate change impacts on human health and wellbeing?
 
-**Indicators of climate linkage (non-exhaustive):**
-- Heat stress prevention or management capacity
-- Vector-borne disease control in areas with climate-driven range expansion (malaria, dengue, etc.)
-- Health facility resilience to extreme weather (flood-proofing, backup power, cooling)
-- Cold chain infrastructure for medicines/vaccines in warming climates
-- Early warning systems linking climate/weather data to disease outbreaks
-- Capacity building for health workers on climate-sensitive diseases
-- Water/sanitation interventions preventing climate-amplified waterborne disease
+**Non-exhaustive list of observed and projected climate impacts on health:**  
+- Cascading and compounding health risks from extreme weather in all inhabited regions
+- Expansion of vector-borne diseases: malaria shifting to higher altitudes; dengue increasing globally; chikungunya expanding; Lyme disease and tick-borne encephalitis vectors expanding
+- Higher temperatures, heavy rainfall, and flooding associated with increased diarrhoeal diseases, cholera, gastrointestinal infections, and food-borne diseases
+- Floods disrupting public health services
+- Climate extremes increasing respiratory tract infections; wildfire smoke exposure increasing in several regions
+- Heat is a growing health risk due to urbanisation, temperature extremes, and aging populations
+- Labour productivity losses due to heat stress, with some regions approaching upper limits
+- Extreme heat negatively impacting mental health, wellbeing, and cognitive performance
+- Food insecurity and malnutrition linked to climate variability, disproportionately affecting children and pregnant women
+- Mental health impacts following extreme weather events; increased rates of mental illness in exposed populations
+- Climate hazards driving involuntary displacement, contributing to health risks
+- Projected increases in heat-related morbidity and mortality, vector-borne diseases, and food/waterborne diseases under warming scenarios
+- Higher CO2 reducing nutritional quality of major crops
+  
+**Non-exhaustive list of responses that build resilience:**  
+- Strengthening health systems with universal access to primary healthcare including mental health
+- Heat action plans with early warning and response systems targeting vulnerable groups
+- Integrated vector control management, disease surveillance, early warning systems, and vaccine development
+- Improving access to potable water and protecting water/sanitation systems from flooding and extreme weather
+- Urban planning and nature-based solutions mitigating urban heat island effects
+- Access to healthy, affordable, diverse diets; nutrition-sensitive social protection
+- Multi-sectoral collaboration on health and climate policy 
+- Investments addressing social determinants of health to reduce climate vulnerability 
+- Social protection systems and safety nets
 
 **Context sensitivity:**
 Projects qualify even without mentioning "climate" if:
-- The intervention addresses health vulnerabilities that climate change intensifies (heat, disease vectors, water contamination)
-- Health infrastructure is designed or upgraded to withstand extreme weather
-- Disease control targets conditions with climate-driven geographic or seasonal expansion
+- The intervention addresses vulnerabilities that climate change intensifies in the target region
+- Efficiency improvements reduce fragility—a more productive, less wasteful system has greater buffer against shocks
+- The target region/population is particularly exposed to climate risks, particularly for "vulnerable groups, such as women, children, low-income households, Indigenous or other minority groups and small-scale producers" who "are often at higher risk".
+- they integrate indigenous knowledge and local knowledge with scientific approaches to build resilience in the area
+- they educate/promote awareness to risks posed by climate change
 
 **NOT climate-linked:**
-- General health system strengthening without climate vulnerability dimension
-- Disease control for non-climate-sensitive conditions
-- Mitigation-only (emission reduction in health facilities) without adaptation co-benefits
+- Pure commercial/Market improvements unrelated to climate vulnerabilities
+- Mitigation-only (e.g. emission reduction in health facilities)
+- Health sector activities addressing non-climate challenges (e.g. routine surgical capacity)
+- Pure reconstruction efforts after a climate-linked incident
 
 ## Examples
 
 ### Example 1
-Input: "Establishing sentinel surveillance sites and rapid response capacity for dengue fever in highland areas previously unaffected by the disease."
+Input: "Establishing community health worker networks in urban informal settlements."
 Output:
 ```json
-{"is_climate_linked": 1}
+{"reasoning": "General health service upgrade, targeting vulnerable populations",
+  "is_climate_linked": 1}
 ```
-Reasoning: Addresses vector-borne disease expansion into new areas—a key climate-health linkage.
 
 ### Example 2
-Input: "Training community health workers in maternal and child nutrition counseling."
+Input: "Procuring MRI machines and upgrading diagnostic imaging capacity at regional hospitals."
 Output:
 ```json
-{"is_climate_linked": 0}
+{"reasoning": "General healthcare equipment upgrade without connection to climate-sensitive health risks.",
+  "is_climate_linked": 0}
 ```
-Reasoning: Important health intervention but not addressing climate-related health vulnerabilities.
 
 ### Example 3
-Input: "Installing solar-powered refrigeration units in rural health clinics to maintain vaccine cold chain integrity."
+Input: "Strengthening vector surveillance systems and integrated mosquito control programmes in areas with expanding dengue transmission."
 Output:
 ```json
-{"is_climate_linked": 1}
+{"reasoning": "Integrated vector control and surveillance address climate-driven expansion of vector-borne diseases",
+  "is_climate_linked": 1}
 ```
-Reasoning: Cold chain resilience addresses temperature-related supply chain vulnerability, critical in warming climates.

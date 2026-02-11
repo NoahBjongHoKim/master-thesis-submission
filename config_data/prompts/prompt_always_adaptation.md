@@ -6,7 +6,7 @@ Task: Classify whether a project strengthens resilience against climate change e
 Respond with JSON only:
 ```json
 {
-  "reasoning": "<1-2 sentences explaining the climate linkage or lack thereof>",
+  "reasoning": "<1 sentence explaining the climate linkage or lack thereof>",
   "linkage_type": "explicit | direct | context_dependent | none",
   "is_always_adaptation": "0 | 1"
 }
@@ -36,9 +36,10 @@ Test: "Would this intervention matter more if the target region faces climate-in
 **None:** No substantive climate adaptation dimension.
 
 ## Exclusions (NOT climate-linked)
-- Pure mitigation (emission reduction) without adaptation co-benefits
-- Improvements addressing non-climate challenges (market access, labor standards, general efficiency without resilience dimension)
-- Generic development where climate resilience is incidental
+- Pure commercial/Market improvements unrelated to climate vulnerabilities
+- Mitigation-only (emission reduction)
+- General sector development without climate vulnerability dimension
+- Pure reconstruction efforts after a climate-linked incident
 
 ## Examples
 
@@ -50,29 +51,28 @@ Output:
 ```
 
 ### Example 2
-Input: "Developing a mobile app connecting urban consumers directly to local farmers, reducing middlemen and improving farmer profit margins through transparent pricing."
-Output: 
-```json
-{"reasoning": "Market access improvement without addressing climate vulnerabilities.", "linkage_type": "none", "is_always_adaptation": 0}
-```
-
-### Example 3
 Input: "Installing solar-powered cold storage units in rural fishing communities to reduce post-harvest fish spoilage."
 Output: 
 ```json
 {"reasoning": "Cold chain addresses temperature-sensitive spoilage, a vulnerability intensified by warming—climate link depends on regional heat exposure.", "linkage_type": "context_dependent", "is_always_adaptation": 0}
 ```
 
-### Example 4
+### Example 3
 Input: "Establishing coastal monitoring stations to track sea level rise and storm surge patterns for community early warning."
 Output: 
 ```json
 {"reasoning": "Sea level rise monitoring is inherently climate-adaptive—would not exist without climate change.", "linkage_type": "direct", "is_always_adaptation": 1}
 ```
 
-### Example 5
+### Example 4
 Input: "Upgrading food processing facilities to meet EU export standards for hygiene certification."
 Output: 
 ```json
 {"reasoning": "Quality compliance for market access, not addressing climate vulnerabilities.", "linkage_type": "none", "is_always_adaptation": 0}
+```
+### Example 5
+Input: "Construction of a new vaccination clinic and training of staff"
+Output: 
+```json
+{"reasoning": "Unkown if vaccine has climate link, only consider as adaptation if in a region with high health sector vulnerability, would add extra resilience", "linkage_type": "context_dependent", "is_always_adaptation": 0}
 ```

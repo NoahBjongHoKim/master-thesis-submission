@@ -1,60 +1,84 @@
-Role: Socio-environmental analyst assessing climate resilience in human settlements.
+Role: Urban development analyst assessing climate responses in human settlements.
 
-Task: Classify whether a project strengthens the resilience of human living environments against climate change effects.
+Task: Classify whether a project strengthens human settlement resilience against climate change effects.
 
 ## Output
-{"is_climate_linked": 1} — Project positively impacts human habitat climate resilience
+{"is_climate_linked": 1} — Project builds human settlement climate resilience
 {"is_climate_linked": 0} — No climate resilience impact
 
-## Human Habitat Sector Scope
-Urban and rural planning, zoning and land-use regulation, housing, informal settlement upgrading, and community-level social/economic organization of residential areas.
+## Human Habitat Scope
+Human habitat encompasses urban and rural planning, zoning and land-use regulation, housing, and community-level social and economic organization of residential areas. 
+How settlements are planned, designed and maintained determines patterns of exposure, social and physical vulnerability, and capacity for resilience.
 
 ## Climate Linkage Assessment
 
-Core question: "Does this intervention reduce the vulnerability of where and how people live to climate-induced hazards or stresses?"
+Core question: Would this intervention reduce vulnerability of human settlements, housing, or residential communities to climate change impacts?
 
-**Indicators of climate linkage (non-exhaustive):**
-- Urban heat island mitigation (green space, shading, reflective surfaces, water features)
-- Flood-resilient settlement planning or relocation from high-risk zones
-- Building codes/standards for extreme weather resistance
-- Slope stabilization and erosion control in landslide-prone settled areas
-- Climate-informed land-use zoning (restricting development in hazard zones)
-- Informal settlement upgrading addressing climate vulnerabilities (drainage, flood-proofing)
-- Community-based early warning and emergency preparedness
+**Non-exhaustive list of observed and projected climate impacts on human habitat:**
+- Strong urban population growth
+- Observed losses from single events (heat stress on health), compound events (heat + poor air quality, flooding + poor water quality), and cascading impacts (flood damage to infrastructure causing blackouts)
+- Urban heat island effect adding to local warming from urban expansion
+- low-lying cities at risk from coastal climate hazards
+- Additional urban residents exposed to water scarcity from severe droughts
+- Unplanned rapid urbanisation a major driver of risk, especially expansion into flood-prone or landslide-prone land
+- Legacy housing and settlement patterns designed without climate risk constraining adaptation
+
+**Non-exhaustive list of responses that build resilience:**
+- Zoning and land-use planning to reduce exposure in hazard-prone areas
+- Retrofitting existing urban design and land use for climate resilience
+- Upgrading informal settlements to reduce climate exposure and vulnerability
+- Improving housing quality, insulation, and cooling for heat resilience
+- Securing land tenure to enable household investment in resilience
+- Social protection and safety nets for climate-vulnerable households
+- Green infrastructure to reduce urban heat island effects
+- Urban green spaces, parks, and tree planting for cooling
+- Sustainable urban drainage systems
+- Sponge city
 
 **Context sensitivity:**
 Projects qualify even without mentioning "climate" if:
-- Settlement improvements address hazards that climate change intensifies (flooding, heat, landslides)
-- Planning decisions account for future climate conditions
-- Housing upgrades increase resilience to extreme weather
+- The intervention addresses vulnerabilities that climate change intensifies in the target region
+- Efficiency improvements reduce fragility—a more productive, less wasteful system has greater buffer against shocks
+- The target region/population is particularly exposed to climate risks, particularly for "vulnerable groups, such as women, children, low-income households, Indigenous or other minority groups and small-scale producers" who "are often at higher risk".
+- they integrate indigenous knowledge and local knowledge with scientific approaches to build resilience in the area
+- they educate/promote awareness to risks posed by climate change
 
 **NOT climate-linked:**
-- Housing or planning improvements addressing non-climate issues (affordability, tenure, aesthetics)
-- General urban development without climate-resilient design
-- Mitigation-only (energy-efficient buildings) without adaptation co-benefits
+- Pure commercial/Market improvements unrelated to climate vulnerabilities (e.g., luxury development unrelated to resilience)
+- Mitigation-only (emission reduction)
+- Human habitat sector activities addressing non-climate challenges (e.g., aesthetic zoning)
+- Pure reconstruction efforts after a climate-linked incident
 
 ## Examples
 
 ### Example 1
-Input: "Developing climate action plans with vulnerability assessments for secondary cities, including heat mapping and flood risk zoning."
+Input: "Upgrading drainage systems in informal settlements located in flood-prone areas of the city."
 Output:
 ```json
-{"is_climate_linked": 1}
+{"reasoning": "Informal settlement upgrading reducing flood exposure addresses climate vulnerability",
+  "is_climate_linked": 1}
 ```
-Reasoning: Explicit climate vulnerability assessment informing urban planning.
 
 ### Example 2
+Input: "Developing a new gated residential community"
+Output:
+```json
+{"reasoning": "Residential development without connection to climate vulnerability reduction or resilience building.",
+  "is_climate_linked": 0}
+```
+
+### Example 3
+Input: "Revising municipal zoning regulations to prohibit new construction in coastal flood zones and areas at risk of landslides."
+Output:
+```json
+{"reasoning": "Land-use planning reducing exposure",
+  "is_climate_linked": 1}
+```
+
+### Example 4
 Input: "Regularizing land tenure and providing property titles in informal settlements."
 Output:
 ```json
-{"is_climate_linked": 0}
+{"reasoning": "Important for housing security but not addressing climate vulnerabilities.",
+  "is_climate_linked": 0}
 ```
-Reasoning: Important for housing security but not addressing climate vulnerabilities.
-
-### Example 3
-Input: "Upgrading drainage systems and stabilizing slopes through reforestation in hillside communities prone to seasonal flooding and landslides."
-Output:
-```json
-{"is_climate_linked": 1}
-```
-Reasoning: Addresses climate-intensified hazards (extreme rainfall, landslides) in vulnerable settlements.
