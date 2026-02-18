@@ -1,6 +1,7 @@
 import pandas as pd
 from mt_module.pipeline import pipeline_utils
-from sklearn.metrics import classification_report, confusion_matrix
+from sklearn.metrics import classification_report, confusion_matrix, hamming_loss, roc_auc_score
+import numpy as np
 import os
 import sys
 from loguru import logger
@@ -96,6 +97,9 @@ def evaluate_prompt_chain_dimension(df, dim_name, dim_config, true_col_prefix, p
         logger.warning(f"Missing primary columns for '{dim_name}': {true_col}, {pred_col}")
 
     # --- per-child binary columns ---
+    child_true_vectors = []
+    child_pred_vectors = []
+
     for child_name in dim_config.children:
         true_col = f"{true_col_prefix}{child_name}"
         pred_col = f"{pred_col_prefix}{child_name}"
@@ -108,12 +112,31 @@ def evaluate_prompt_chain_dimension(df, dim_name, dim_config, true_col_prefix, p
         all_labels = sorted(set(y_true) | set(y_pred))
         report = classification_report(y_true, y_pred, labels=all_labels, zero_division=0, output_dict=True)
         cm = confusion_matrix(y_true, y_pred, labels=all_labels)
+
+        # AUC-ROC (only meaningful when both classes are present in ground truth)
+        try:
+            auc = roc_auc_score(y_true, y_pred) if y_true.nunique() > 1 else None
+        except Exception:
+            auc = None
+
         results[child_name] = {
             'type': 'binary',
             'report': report,
             'confusion_matrix': cm,
             'labels': all_labels,
+            'auc_roc': auc,
         }
+
+        child_true_vectors.append(y_true.values)
+        child_pred_vectors.append(y_pred.values)
+
+    # --- multilabel Hamming loss across all children ---
+    if len(child_true_vectors) > 1:
+        Y_true = np.column_stack(child_true_vectors)
+        Y_pred = np.column_stack(child_pred_vectors)
+        results['_hamming_loss'] = float(hamming_loss(Y_true, Y_pred))
+    else:
+        results['_hamming_loss'] = None
 
     return results
 
@@ -154,13 +177,21 @@ def print_evaluation_report(results):
             # prompt_chain: metrics is a dict of sub-results keyed by 'primary' and child names
             print(f"DIMENSION: {dim_name} (PROMPT_CHAIN)")
             print(f"{'─'*80}")
+
+            # Print Hamming loss if available
+            hl = metrics.get('_hamming_loss')
+            if hl is not None:
+                print(f"\n  Hamming Loss (all children): {hl:.4f}")
+
             for sub_name, sub_metrics in metrics.items():
-                if sub_name == 'type' or sub_metrics is None:
+                if sub_name in ('type', '_hamming_loss') or sub_metrics is None:
                     continue
                 label = f"primary ({sub_metrics.get('column', sub_name)})" if sub_name == 'primary' else sub_name
                 print(f"\n  --- {label} ({sub_metrics['type'].upper()}) ---")
                 report_df = pd.DataFrame(sub_metrics['report']).transpose()
                 print(report_df.to_string())
+                if sub_metrics.get('auc_roc') is not None:
+                    print(f"  AUC-ROC: {sub_metrics['auc_roc']:.3f}")
                 print(f"\n  --- Confusion Matrix: {label} ---")
                 cm_df = pd.DataFrame(
                     sub_metrics['confusion_matrix'],
