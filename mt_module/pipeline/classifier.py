@@ -299,6 +299,7 @@ async def run_prompt_chain(client, semaphore, dim_config, user_text, row_id):
     # --- 2. Parse parent JSON ---
     try:
         parent_json = extract_json(parent_raw)
+        print(f"The parent is: {parent_json} \n")
         primary_label = str(parent_json.get(primary_key, "other")).strip().lower()
         secondary_labels = [str(s).strip().lower() for s in parent_json.get(secondary_key, [])]
     except (json.JSONDecodeError, KeyError, ValueError) as e:
@@ -323,10 +324,13 @@ async def run_prompt_chain(client, semaphore, dim_config, user_text, row_id):
             return child_name, "ERROR"
         try:
             child_json = extract_json(raw)
+            print(f"The child is: {child_json} \n")
             return child_name, int(child_json.get(child_config.output_field, 0))
         except (json.JSONDecodeError, KeyError, ValueError) as e:
             logger.warning(f"[{row_id}:child:{child_name}] Failed to parse child response: {e}. Defaulting to 0.")
             return child_name, 0
+
+
 
     child_tasks = [
         call_child(name, cfg)
@@ -344,6 +348,7 @@ async def run_prompt_chain(client, semaphore, dim_config, user_text, row_id):
     for child_name, value in child_results:
         result[child_name] = value
 
+    print(f"The result is {result} \n")
     return result
 
 

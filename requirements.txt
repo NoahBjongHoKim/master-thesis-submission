@@ -17,13 +17,17 @@ pandas>=2.0.0
 pyarrow>=12.0.0
 numpy>=1.24.0
 
-# Machine Learning (add as needed)
-# scikit-learn>=1.3.0
-# torch>=2.0.0
+# Machine Learning
+scikit-learn>=1.3.0
 
-# API and LLM Integration (uncomment as needed)
-# openai>=1.0.0
-# anthropic>=0.3.0
+# API and LLM Integration
+httpx
+
+# LangChain / RAG
+langchain
+langchain-community
+langchain-huggingface
+faiss-cpu
 
 # Jupyter and Notebooks
 jupyter

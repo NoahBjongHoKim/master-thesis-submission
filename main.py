@@ -23,6 +23,7 @@ def main(
     Runs the full data processing and classification pipeline.
     """
     try:
+        logger.info("hi Noah")
         config = load_config(config_file)
     except Exception as e:
         logger.error(f"Error loading configuration: {e}")
@@ -42,6 +43,7 @@ def build_rag_index(
     """
     logger.info("--- Building RAG Index ---")
     try:
+        logger.info("hi Noah")
         config = load_config(config_file)
     except Exception as e:
         logger.error(f"Error loading configuration: {e}")
