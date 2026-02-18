@@ -27,6 +27,7 @@ output_base_dir: "/Users/noahkim/Library/Mobile Documents/com~apple~CloudDocs/Do
 batch_size: 10000
 max_requests: 70
 num_workers: 7
+temperature : 0.1
 llm_name: "deepseek-chat"
 prompt_repetition: false
 

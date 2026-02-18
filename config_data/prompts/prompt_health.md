@@ -53,6 +53,7 @@ Projects qualify even without mentioning "climate" if:
 - Mitigation-only (e.g. emission reduction in health facilities)
 - Health sector activities addressing non-climate challenges (e.g. routine surgical capacity)
 - Pure reconstruction efforts after a climate-linked incident
+- Response to a crisis not linked to climate change (e.g. regional conflict, earthquake)
 
 ## Examples
 

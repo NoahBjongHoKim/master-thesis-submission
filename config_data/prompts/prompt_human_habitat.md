@@ -48,6 +48,7 @@ Projects qualify even without mentioning "climate" if:
 - Mitigation-only (emission reduction)
 - Human habitat sector activities addressing non-climate challenges (e.g., aesthetic zoning)
 - Pure reconstruction efforts after a climate-linked incident
+- Response to a crisis not linked to climate change (e.g. regional conflict, earthquake)
 
 ## Examples
 

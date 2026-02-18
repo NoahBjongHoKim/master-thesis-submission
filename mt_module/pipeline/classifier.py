@@ -1,6 +1,7 @@
 import os
 import time
 import json
+import fcntl
 import pyarrow.parquet as pq
 import httpx
 import asyncio
@@ -12,6 +13,7 @@ from loguru import logger
 
 from langchain_community.vectorstores import FAISS
 from langchain_huggingface import HuggingFaceEmbeddings
+from sqlalchemy.testing.suite import TempTableElementsTest
 
 from mt_module.pipeline import merge
 from mt_module.config import LOGS_DIR
@@ -41,6 +43,7 @@ VECTOR_STORE_PATH = ""
 RETRIEVAL_TOP_K = 4
 EMBEDDING_MODEL_NAME = "all-MiniLM-L6-v2"
 vector_store = None
+TEMPERATURE = 0.1
 
 
 # --- RAG Functions ---
@@ -72,6 +75,51 @@ def get_retrieved_context(query: str) -> str:
     except Exception as e:
         logger.warning(f"Failed to retrieve context for query: {e}")
         return ""
+
+
+# --- Climate Hit Logging ---
+def log_climate_hit(row_id, primary_label, hits, user_text=""):
+    """
+    Write one log entry per project whenever any child dimension fires is_climate_linked=1.
+
+    Entries are appended to a date-stamped file in LOGS_DIR.  The function
+    acquires an exclusive file lock before writing so concurrent worker
+    processes cannot interleave their output.
+
+    Args:
+        row_id:        Project identifier (PROJECT_ID_COLUMN value).
+        primary_label: Primary sector label returned by the parent prompt.
+        hits:          List of (category_name, reasoning) tuples for every
+                       child that returned is_climate_linked=1.
+        user_text:     The raw project description that was classified.
+    """
+    if not hits:
+        return
+
+    log_path = LOGS_DIR / f"climate_hits_{time.strftime('%Y-%m-%d')}.log"
+
+    lines = [
+        "=" * 80,
+        f"PROJECT ID     : {row_id}",
+        f"PRIMARY SECTOR : {primary_label}",
+        f"TIMESTAMP      : {time.strftime('%Y-%m-%d %H:%M:%S')}",
+        f"DESCRIPTION    : {user_text}",
+        f"CLIMATE LINK HITS ({len(hits)} categor{'y' if len(hits) == 1 else 'ies'}):",
+    ]
+    for category, reasoning in hits:
+        lines.append(f"  [{category}]")
+        lines.append(f"    Reasoning: {reasoning}")
+    lines.append("=" * 80)
+    lines.append("")
+
+    entry = "\n".join(lines) + "\n"
+
+    with open(log_path, "a", encoding="utf-8") as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        try:
+            f.write(entry)
+        finally:
+            fcntl.flock(f, fcntl.LOCK_UN)
 
 
 # --- API & Worker Functions ---
@@ -223,7 +271,7 @@ async def call_deepseek_api(client, semaphore, system_prompt, user_text, example
                 {"role": "user", "content": user_content}
             ],
             "max_tokens": 1000,
-            "temperature": 0.1,
+            "temperature": TEMPERATURE,
         }
         headers = {
             "Authorization": f"Bearer {API_KEY}",
@@ -299,7 +347,7 @@ async def run_prompt_chain(client, semaphore, dim_config, user_text, row_id):
     # --- 2. Parse parent JSON ---
     try:
         parent_json = extract_json(parent_raw)
-        print(f"The parent is: {parent_json} \n")
+        #print(f"The parent is: {parent_json} \n")
         primary_label = str(parent_json.get(primary_key, "other")).strip().lower()
         secondary_labels = [str(s).strip().lower() for s in parent_json.get(secondary_key, [])]
     except (json.JSONDecodeError, KeyError, ValueError) as e:
@@ -319,16 +367,18 @@ async def run_prompt_chain(client, semaphore, dim_config, user_text, row_id):
             get_retrieved_context(user_text), f"{row_id}:child:{child_name}"
         )
         if raw is None:
-            return child_name, 0
+            return child_name, 0, ""
         if isinstance(raw, dict) and "ERROR" in raw:
-            return child_name, "ERROR"
+            return child_name, "ERROR", ""
         try:
             child_json = extract_json(raw)
-            print(f"The child is: {child_json} \n")
-            return child_name, int(child_json.get(child_config.output_field, 0))
-        except (json.JSONDecodeError, KeyError, ValueError) as e:
+            #print(f"The child is: {child_json} \n")
+            value = int(child_json.get(child_config.output_field, 0))
+            reasoning = str(child_json.get("reasoning", "")).strip()
+            return child_name, value, reasoning
+        except (json.JSONDecodeError, KeyError, ValueError, TypeError) as e:
             logger.warning(f"[{row_id}:child:{child_name}] Failed to parse child response: {e}. Defaulting to 0.")
-            return child_name, 0
+            return child_name, 0, ""
 
 
 
@@ -340,15 +390,24 @@ async def run_prompt_chain(client, semaphore, dim_config, user_text, row_id):
     ]
     child_results = await asyncio.gather(*child_tasks)
 
-    # --- 4. Assemble output ---
+    # --- 4. Log any climate-link hits (one entry per project) ---
+    hits = [
+        (child_name, reasoning)
+        for child_name, value, reasoning in child_results
+        if value == 1
+    ]
+    if hits:
+        log_climate_hit(row_id, primary_label, hits, user_text)
+
+    # --- 5. Assemble output ---
     result = {store_as: primary_label}
     # Default all children to 0; overwrite with actual results
     for child_name in dim_config.children:
         result[child_name] = 0
-    for child_name, value in child_results:
+    for child_name, value, reasoning in child_results:
         result[child_name] = value
 
-    print(f"The result is {result} \n")
+    #print(f"The result is {result} \n")
     return result
 
 
@@ -417,13 +476,13 @@ async def process_batch_async(batch_df, system_prompt, examples_text, id_column,
 
 def init_worker(classification_dimensions, input_file, output_dir, project_id_column, project_text,
                 batch_size, total_concurrent_requests, num_workers, system_message_file, examples_file, base_name,
-                rag_enabled, vector_store_path, retrieval_top_k, embedding_model_name, llm_name):
+                rag_enabled, vector_store_path, retrieval_top_k, embedding_model_name, llm_name, temperature):
     """
     Initializer function for Pool workers.
     """
     global CLASSIFICATION_DIMENSIONS, INPUT_FILE, OUTPUT_DIR, PROJECT_ID_COLUMN, PROJECT_TEXT
     global BATCH_SIZE, TOTAL_CONCURRENT_REQUESTS, NUM_WORKERS, SYSTEM_MESSAGE_FILE, EXAMPLES_FILE, BASE_NAME
-    global RAG_ENABLED, VECTOR_STORE_PATH, RETRIEVAL_TOP_K, EMBEDDING_MODEL_NAME, LLM_NAME
+    global RAG_ENABLED, VECTOR_STORE_PATH, RETRIEVAL_TOP_K, EMBEDDING_MODEL_NAME, LLM_NAME, TEMPERATURE
 
     CLASSIFICATION_DIMENSIONS = classification_dimensions
     INPUT_FILE = input_file
@@ -441,6 +500,7 @@ def init_worker(classification_dimensions, input_file, output_dir, project_id_co
     RETRIEVAL_TOP_K = retrieval_top_k
     EMBEDDING_MODEL_NAME = embedding_model_name
     LLM_NAME = llm_name
+    TEMPERATURE = temperature
 
     load_vector_store()
 
@@ -530,7 +590,7 @@ def main():
             initializer=init_worker,
             initargs=(CLASSIFICATION_DIMENSIONS, INPUT_FILE, OUTPUT_DIR, PROJECT_ID_COLUMN, PROJECT_TEXT,
                       BATCH_SIZE, TOTAL_CONCURRENT_REQUESTS, NUM_WORKERS, SYSTEM_MESSAGE_FILE, EXAMPLES_FILE, BASE_NAME,
-                      RAG_ENABLED, VECTOR_STORE_PATH, RETRIEVAL_TOP_K, EMBEDDING_MODEL_NAME, LLM_NAME)
+                      RAG_ENABLED, VECTOR_STORE_PATH, RETRIEVAL_TOP_K, EMBEDDING_MODEL_NAME, LLM_NAME, TEMPERATURE)
     ) as pool:
         for i, processed_batch_df in enumerate(pool.imap_unordered(process_batch_wrapper, batch_generator)):
             batch_filename = os.path.join(OUTPUT_DIR, f"batch_{uuid.uuid4().hex}.parquet")

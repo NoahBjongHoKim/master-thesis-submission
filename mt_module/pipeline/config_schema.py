@@ -170,6 +170,12 @@ class PipelineConfig(BaseModel):
         description="Number of worker threads"
     )
 
+    temperature: float = Field(
+        default=0.1,
+        gt=0,
+        description="Set the temperature of the api call"
+    )
+
     prompt_repetition: bool = Field(
         default=False,
         description="Enable or disable prompt repetition."

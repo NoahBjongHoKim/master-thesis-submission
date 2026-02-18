@@ -52,6 +52,7 @@ Projects qualify even without mentioning "climate" if:
 - Mitigation-only (emission reduction)
 - Water sector activities addressing non-climate challenges
 - Pure reconstruction efforts after a climate-linked incident
+- Response to a crisis not linked to climate change (e.g. regional conflict, earthquake)
 
 ## Examples
 ### Example 1

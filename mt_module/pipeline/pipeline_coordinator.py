@@ -81,6 +81,8 @@ def run_pipeline(config: PipelineConfig):
         classifier.EXAMPLES_FILE = config.examples_file
         classifier.LLM_NAME = config.llm_name
         classifier.PROMPT_REPETITION = config.prompt_repetition
+        classifier.TEMPERATURE = config.temperature
+        # Note: TEMPERATURE is also forwarded to workers via init_worker's initargs in classifier.main()
 
 
         # RAG specific config
