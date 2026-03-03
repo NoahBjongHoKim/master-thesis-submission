@@ -1,0 +1,12 @@
+#!/bin/bash
+# Wrapper script for playground.py
+
+# Get the directory where this script is located
+SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
+
+# Initialize conda (adjust path if your conda is installed elsewhere)
+source "/Users/noahkim/miniforge3/etc/profile.d/conda.sh"
+conda activate mt-env
+
+# Call playground.py with all arguments
+python "$SCRIPT_DIR/playground.py" "$@"
