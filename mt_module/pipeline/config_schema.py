@@ -114,9 +114,19 @@ class PipelineConfig(BaseModel):
     """Main configuration schema for the classification pipeline."""
 
     # Pipeline mode
-    mode: Literal['process', 'evaluate'] = Field(
+    mode: Literal['process', 'evaluate', 'prompt_debug'] = Field(
         ...,
-        description="Pipeline mode: 'process' for large datasets, 'evaluate' for test sets with evaluation"
+        description=(
+            "Pipeline mode: 'process' for large datasets, 'evaluate' for test sets with evaluation, "
+            "'prompt_debug' for evaluate + Prompt Debug Report (stores cot/reasoning columns)"
+        )
+    )
+
+    # Prompt Debug Settings
+    prompt_debug_sample_size: int = Field(
+        default=10,
+        gt=0,
+        description="Maximum number of misaligned samples to show per category in the Prompt Debug Report."
     )
 
     # Model Settings
@@ -125,10 +135,21 @@ class PipelineConfig(BaseModel):
         description="Name of the language model to use for classification."
     )
 
+    # Time Series Settings
+    time_series: bool = Field(
+        default=False,
+        description="Enable time series mode: processes all files with matching prefix sequentially"
+    )
+
+    input_prefix: Optional[str] = Field(
+        default=None,
+        description="File prefix for time series mode (e.g., 'CRS-all-translated_year_'). Required when time_series=True"
+    )
+
     # Input/Output Settings
     input_file: str = Field(
         ...,
-        description="Path to the input file (.csv or .parquet)"
+        description="Path to the input file (.csv or .parquet). Ignored when time_series=True"
     )
 
     prompt_file: str = Field(
@@ -149,6 +170,11 @@ class PipelineConfig(BaseModel):
     output_base_dir: str = Field(
         default=str(DATA_DIR / "interim"),
         description="Base directory for pipeline output files"
+    )
+
+    processed_dir: str = Field(
+        default=str(DATA_DIR / "processed"),
+        description="Directory for final processed files in time series mode"
     )
 
     # Processing Settings
@@ -241,12 +267,20 @@ class PipelineConfig(BaseModel):
         description="Whether to delete intermediate files after pipeline completion"
     )
 
-    @field_validator('input_file', 'prompt_file', 'examples_file')
+    @field_validator('prompt_file', 'examples_file')
     @classmethod
     def validate_file_exists(cls, v: str, info) -> str:
         """Validate that required files exist."""
         if v and not Path(v).exists():
             raise ValueError(f"{info.field_name} does not exist: {v}")
+        return v
+
+    @field_validator('input_file')
+    @classmethod
+    def validate_input_file_exists(cls, v: str, info) -> str:
+        """Validate that input file exists (only checked in non-time-series mode)."""
+        # This validator runs before model_validator, so we can't check time_series here
+        # The actual validation happens in validate_time_series_settings
         return v
 
     @field_validator('input_file')
@@ -288,10 +322,29 @@ class PipelineConfig(BaseModel):
         return self
 
     @model_validator(mode='after')
+    def validate_time_series_settings(self):
+        """Validate time series mode configuration."""
+        if self.time_series:
+            if not self.input_prefix:
+                raise ValueError("`input_prefix` must be set when time_series mode is enabled.")
+            # In time series mode, input_file should point to the directory containing the files
+            input_path = Path(self.input_file)
+            if not input_path.exists():
+                raise ValueError(f"Input directory does not exist: {self.input_file}")
+            if not input_path.is_dir():
+                raise ValueError(f"In time_series mode, input_file must be a directory, not a file: {self.input_file}")
+        else:
+            # Normal mode: validate input_file exists and is a file
+            input_path = Path(self.input_file)
+            if not input_path.exists():
+                raise ValueError(f"Input file does not exist: {self.input_file}")
+        return self
+
+    @model_validator(mode='after')
     def validate_batch_size_for_evaluation(self):
-        """Warn if batch size is large for evaluation mode."""
-        if self.mode == 'evaluate' and self.batch_size > 5000:
-            print(f"Warning: Large batch_size ({self.batch_size}) for evaluation mode. Consider reducing it.")
+        """Warn if batch size is large for evaluation or prompt_debug mode."""
+        if self.mode in ('evaluate', 'prompt_debug') and self.batch_size > 5000:
+            print(f"Warning: Large batch_size ({self.batch_size}) for {self.mode} mode. Consider reducing it.")
         return self
 
     class Config:

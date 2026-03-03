@@ -39,6 +39,7 @@ default), already-sampled items are never re-sampled or overwritten.
 """
 
 import argparse
+import hashlib
 import os
 import sys
 
@@ -68,12 +69,34 @@ from mt_module.validation.config import (
 from mt_module.validation.neyman_weights import compute_neyman_weights
 
 
+# ── Text hash creation ────────────────────────────────────────────────────────
+
+def create_text_hash(row, cols):
+    """Creates a stable SHA256 hash for a row's text columns."""
+    text_to_hash = ""
+    for col in cols:
+        text_to_hash += str(row.get(col, "")) + "||"
+
+    return hashlib.sha256(text_to_hash.encode('utf-8')).hexdigest()
+
+
 # ── Section 1: Load & inspect ─────────────────────────────────────────────────
 
 def load_and_inspect(classified_file: str) -> pd.DataFrame:
     df = pipeline_utils.read_data(classified_file)
     print(f"Loaded {len(df):,} rows from {classified_file}")
     print(f"Columns: {df.columns.tolist()}")
+
+    # Create text_hash column if it doesn't exist
+    if TEXT_HASH_COL not in df.columns:
+        print(f"\n{TEXT_HASH_COL} column not found. Creating it from {TEXT_COL}...")
+        df[TEXT_HASH_COL] = df.apply(
+            lambda row: create_text_hash(row, [TEXT_COL]),
+            axis=1
+        )
+        print(f"Created {TEXT_HASH_COL} column with {df[TEXT_HASH_COL].nunique():,} unique hashes")
+    else:
+        print(f"\n{TEXT_HASH_COL} column already exists with {df[TEXT_HASH_COL].nunique():,} unique hashes")
 
     available_children = [c for c in CHILD_COLS if c in df.columns]
     df["any_climate_linked"] = (df[available_children].sum(axis=1) > 0).astype(int)

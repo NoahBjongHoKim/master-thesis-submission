@@ -18,6 +18,8 @@ FILTER_DICT = {}
 
 CLASSIFICATION_DIMENSIONS = {}
 
+PROMPT_DEBUG = False  # When True, cot/reasoning columns are included in rehydration
+
 
 # --- Must use the *exact same* hashing function ---
 def create_text_hash(row, cols):
@@ -33,6 +35,9 @@ def get_output_columns():
     """
     Get all output column names based on classification dimensions.
 
+    In prompt_debug mode, also includes the cot column for each prompt_chain
+    parent and the reasoning column for each child.
+
     Returns:
         List of column names to read from the classified file.
     """
@@ -42,8 +47,14 @@ def get_output_columns():
         if dim_config.type == 'label':
             output_columns.append(dim_name)
         elif dim_config.type == 'prompt_chain':
-            output_columns.append(dim_config.parent.store_primary_as)
+            store_as = dim_config.parent.store_primary_as
+            output_columns.append(store_as)
             output_columns.extend(dim_config.children.keys())
+            if PROMPT_DEBUG:
+                output_columns.append(f"{store_as}_cot")
+                output_columns.append(f"{store_as}_secondaries")
+                for child_name in dim_config.children:
+                    output_columns.append(f"{child_name}_reasoning")
 
     return output_columns
 

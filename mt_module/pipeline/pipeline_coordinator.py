@@ -16,6 +16,105 @@ def run_pipeline(config: PipelineConfig):
     Args:
         config: Validated PipelineConfig object containing all settings
     """
+    if config.time_series:
+        run_time_series_pipeline(config)
+    else:
+        run_single_file_pipeline(config)
+
+
+def run_time_series_pipeline(config: PipelineConfig):
+    """
+    Run pipeline in time series mode: process all files with matching prefix sequentially.
+
+    Args:
+        config: Validated PipelineConfig object with time_series=True
+    """
+    logger.info(f"--- Starting TIME SERIES pipeline in '{config.mode}' mode ---")
+    logger.info(f"Input directory: {config.input_file}")
+    logger.info(f"File prefix: {config.input_prefix}")
+
+    # Find all files matching the prefix
+    input_dir = Path(config.input_file)
+    pattern = f"{config.input_prefix}*.parquet"
+    files_to_process = sorted(input_dir.glob(pattern))
+
+    if not files_to_process:
+        logger.error(f"No files found matching pattern '{pattern}' in {input_dir}")
+        sys.exit(1)
+
+    logger.info(f"Found {len(files_to_process)} files to process:")
+    for f in files_to_process:
+        logger.info(f"  - {f.name}")
+
+    # Create processed directory
+    processed_dir = Path(config.processed_dir)
+    processed_dir.mkdir(parents=True, exist_ok=True)
+
+    # Process each file sequentially
+    overall_start_time = time.time()
+    successful_files = []
+    failed_files = []
+
+    for idx, file_path in enumerate(files_to_process, 1):
+        logger.info(f"\n{'='*80}")
+        logger.info(f"Processing file {idx}/{len(files_to_process)}: {file_path.name}")
+        logger.info(f"{'='*80}\n")
+
+        try:
+            # Create a modified config for this specific file
+            file_config = config.model_copy(deep=True)
+            file_config.input_file = str(file_path)
+            file_config.time_series = False  # Disable time_series for individual file processing
+
+            # Run the single file pipeline
+            rehydrated_file = run_single_file_pipeline(file_config, return_output_path=True)
+
+            # Move the rehydrated file to processed directory
+            if rehydrated_file and Path(rehydrated_file).exists():
+                final_name = Path(rehydrated_file).name
+                final_path = processed_dir / final_name
+                shutil.move(rehydrated_file, final_path)
+                logger.info(f"Moved output to: {final_path}")
+                successful_files.append(file_path.name)
+            else:
+                logger.warning(f"Output file not found: {rehydrated_file}")
+                failed_files.append(file_path.name)
+
+        except Exception as e:
+            logger.error(f"Failed to process {file_path.name}: {e}")
+            failed_files.append(file_path.name)
+            continue
+
+    overall_end_time = time.time()
+    total_time = overall_end_time - overall_start_time
+
+    # Summary
+    logger.info(f"\n{'='*80}")
+    logger.info("TIME SERIES PIPELINE SUMMARY")
+    logger.info(f"{'='*80}")
+    logger.info(f"Total files: {len(files_to_process)}")
+    logger.info(f"Successful: {len(successful_files)}")
+    logger.info(f"Failed: {len(failed_files)}")
+    logger.info(f"Total time: {total_time:.2f} seconds ({total_time/3600:.2f} hours)")
+    logger.info(f"Processed files stored in: {processed_dir}")
+
+    if failed_files:
+        logger.warning(f"Failed files: {', '.join(failed_files)}")
+
+    logger.success("Time series pipeline complete!")
+
+
+def run_single_file_pipeline(config: PipelineConfig, return_output_path: bool = False):
+    """
+    Run pipeline for a single file (original pipeline logic).
+
+    Args:
+        config: Validated PipelineConfig object with time_series=False
+        return_output_path: If True, return the path to the rehydrated file
+
+    Returns:
+        Path to rehydrated file if return_output_path=True, otherwise None
+    """
     logger.info(f"--- Starting pipeline in '{config.mode}' mode ---")
     logger.info(f"Input file: {config.input_file}")
     logger.info(f"Batch size: {config.batch_size}")
@@ -51,9 +150,12 @@ def run_pipeline(config: PipelineConfig):
     rehydrate.CLASSIFICATION_DIMENSIONS = config.classification_dimensions
     rehydrate.PIPELINE_MODE = config.mode
     rehydrate.FILTER_DICT = config.filter_dict
+    rehydrate.PROMPT_DEBUG = config.mode == 'prompt_debug'
 
     evaluation.REHYDRATED_EVAL_FILE = rehydrated_file
     evaluation.CLASSIFICATION_DIMENSIONS = config.classification_dimensions
+    evaluation.PROMPT_DEBUG = config.mode == 'prompt_debug'
+    evaluation.PROMPT_DEBUG_SAMPLE_SIZE = config.prompt_debug_sample_size
 
     # --- 3. Run Pipeline Steps ---
     start_time = time.time()
@@ -82,7 +184,8 @@ def run_pipeline(config: PipelineConfig):
         classifier.LLM_NAME = config.llm_name
         classifier.PROMPT_REPETITION = config.prompt_repetition
         classifier.TEMPERATURE = config.temperature
-        # Note: TEMPERATURE is also forwarded to workers via init_worker's initargs in classifier.main()
+        classifier.PROMPT_DEBUG = config.mode == 'prompt_debug'
+        # Note: TEMPERATURE and PROMPT_DEBUG are also forwarded to workers via init_worker's initargs in classifier.main()
 
 
         # RAG specific config
@@ -99,7 +202,7 @@ def run_pipeline(config: PipelineConfig):
         logger.info("--- STEP 4: Rehydrating Data ---")
         rehydrate.rehydrate_data()
 
-        if config.mode == 'evaluate':
+        if config.mode in ('evaluate', 'prompt_debug'):
             logger.info("--- STEP 5: Evaluating Results ---")
             evaluation.evaluate_performance()
 
@@ -117,7 +220,12 @@ def run_pipeline(config: PipelineConfig):
         logger.info(f"Total time: {(end_time - start_time):.2f} seconds")
         logger.info(f"Final output file: {rehydrated_file}")
 
+        if return_output_path:
+            return rehydrated_file
+
     except Exception as e:
         logger.error(f"--- PIPELINE FAILED ---")
         logger.error(f"Error: {e}")
+        if return_output_path:
+            return None
         sys.exit(1)

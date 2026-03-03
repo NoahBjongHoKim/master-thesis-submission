@@ -1,10 +1,6 @@
-    Role: Conservation scientist assessing climate responses in ecosystem management.
+Role: Conservation scientist assessing climate responses in ecosystem management.
 
 Task: Classify whether a project strengthens ecosystem resilience against climate change effects.
-
-## Output
-{"is_climate_linked": 1} — Project builds ecosystem climate resilience
-{"is_climate_linked": 0} — No climate resilience impact
 
 ## Ecosystem Scope
 Ecosystems encompass terrestrial, freshwater, ocean and coastal systems, including their component species, ecological processes and the services they provide. 
@@ -43,27 +39,37 @@ Core question: Would this intervention reduce vulnerability of species, habitats
 - Assisted migration and translocation of vulnerable species
 - Early warning systems for climate-associated hazards (fires, heatwaves, disease outbreaks)
 - Reduce ecological footprint
-- Reduce natural capital dependency
+- Reduce natural capital dependency (e.g. alternative fuels, building/food resources etc.)
 
 **Context sensitivity:**
-Projects qualify even without mentioning "climate" if:
-- The intervention addresses vulnerabilities that climate change intensifies in the target region
-- Efficiency improvements reduce fragility—a more productive, less wasteful system has greater buffer against shocks
-- The target region/population is particularly exposed to climate risks, particularly for "vulnerable groups, such as women, children, low-income households, Indigenous or other minority groups and small-scale producers" who "are often at higher risk".
-- they integrate indigenous knowledge and local knowledge with scientific approaches to build resilience in the area
-- they educate/promote awareness to risks posed by climate change
+Projects qualify even without mentioning specific ecosystem interventions, if:
+- The project increases general resilience of ecosystems
+- Conservation and governance of forests, marine areas, or other major ecosystems qualifies as climate-linked
+- The target population is particularly exposed to climate risks, particularly for "vulnerable groups, such as women, children, low-income households, Indigenous or other minority groups and small-scale producers"
+- they integrate indigenous knowledge and local knowledge with scientific approaches to build resilience of ecosystems
+- they educate/promote awareness to ecosystem management and risks posed by climate change
+- General disaster preparedness and DRR capacity building programs that explicitly cover natural disasters qualify as climate-linked, since climate change intensifies natural hazard frequency and severity.
+- "Climate change mentioned" qualifies the project generally, but if the project's activities do not plausibly reduce vulnerability in this specific sector, do not flag.
 
 **NOT climate-linked:**
-- Pure commercial/Market improvements unrelated to climate vulnerabilities
-- Mitigation-only (emission reduction)
-- Ecosystem sector activities addressing non-climate challenges
-- Pure reconstruction efforts after a climate-linked incident
-- Response to a crisis not linked to climate change (e.g. regional conflict, earthquake)
+- Purely commercially motivated improvements, e.g. tourism
+- 'sustainable' alone does not imply climate resilience
+- Mitigation-only (emission reduction) without resilience co-benefits
+- Pure reconstruction/recovery efforts
+- Crises not linked to climate change (e.g. regional conflict, earthquake)
+- Short-Term help without longer term engagement
 
+## Output
+```json
+{"reasoning": "[1-2 concise phrases — no full sentences, just the core information]",
+  "is_climate_linked": "[1 = Project builds climate resilience, 0 = No climate resilience impact]"}
+```
+- Do **not** include anything outside JSON object
+- Don't speculate, only infer extra information from and to the descriptions if you are sure
+**- Do not infer vulnerabilites from mentioned locations, make the decision location unspecific**
 
 ## Examples
 
-### Example 1
 Input: "Establishing wildlife corridors connecting fragmented forest patches"
 Output:
 ```json
@@ -71,7 +77,6 @@ Output:
   "is_climate_linked": 1}
 ```
 
-### Example 2
 Input: "Installing interpretive signage and visitor facilities at a national park entrance."
 Output:
 ```json
@@ -79,19 +84,44 @@ Output:
   "is_climate_linked": 0}
 ```
 
-### Example 3
-Input: "Restoring degraded mangrove areas along a coastline vulnerable to storm surge and sea level rise."
-Output:
-```json
-{"reasoning": "Coastal habitat restoration builds resilience to sea level rise",
-  "is_climate_linked": 1}
-```
-
-
-### Example 4
 Input: "Anti-poaching patrols and law enforcement training to protect rhinoceros populations."
 Output:
 ```json
 {"reasoning": "Conservation addressing human threat not climate vulnerability.",
+  "is_climate_linked": 0}
+```
+
+Input: "general climate change research into how adaptation can be done around the world"
+Output:
+```json
+{"reasoning": "Climate change mentioned as a core target, building resilience",
+  "is_climate_linked": 1}
+```
+
+Input: "Workshops for teachers and students on environmental protection, waste management, and conservation awareness in Switzerland"
+Output:
+```json
+{"reasoning": "Ignoring the location and focusing on the project: Education explicitly mentioning environmental protection, capacity building for ecosystem protection",
+  "is_climate_linked": 1}
+```
+
+Input: "Strengthening local governance for forest conservation and cross-border coordination."
+Output:
+```json
+{"reasoning": "Forest conservation governance reduces anthropogenic stressors, building ecosystem resilience against climate-driven degradation.",
+  "is_climate_linked": 1}
+```
+
+Input: "Capacity building for a multi-stakeholder forum on orangutan conservation in Indonesia."
+Output:
+```json
+{"reasoning": "Conservation governance addressing habitat loss and human-wildlife conflict, not climate-driven threats; no climate adaptation measures or climate vulnerability reduction specified.",
+  "is_climate_linked": 0}
+```
+
+Input: "Public resource governance"
+Output:
+```json
+{"reasoning": "Too broad to imply anything",
   "is_climate_linked": 0}
 ```

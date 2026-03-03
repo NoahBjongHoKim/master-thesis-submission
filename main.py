@@ -12,23 +12,31 @@ from mt_module.pipeline.config_schema import load_config
 
 app = typer.Typer()
 
+# Default config path for debugging
+DEFAULT_CONFIG = Path("/Users/noahkim/Library/Mobile Documents/com~apple~CloudDocs/Documents/Studium/Master_Thesis/mt-repository/config_data/config_catclass_eval.yaml")
+
+def run_main_pipeline(config_file: Path = DEFAULT_CONFIG):
+    """
+    Runs the full data processing and classification pipeline.
+    """
+    try:
+        config = load_config(config_file)
+    except Exception as e:
+        logger.error(f"Error loading configuration: {e}")
+        sys.exit(1)
+    run_pipeline(config)
+
 @app.command()
 def main(
         config_file: Path = typer.Argument(
-            ...,
+            DEFAULT_CONFIG,
             help="Path to the YAML configuration file."
         )
 ):
     """
     Runs the full data processing and classification pipeline.
     """
-    try:
-        logger.info("hi Noah")
-        config = load_config(config_file)
-    except Exception as e:
-        logger.error(f"Error loading configuration: {e}")
-        sys.exit(1)
-    run_pipeline(config)
+    run_main_pipeline(config_file)
 
 
 @app.command()
@@ -43,7 +51,6 @@ def build_rag_index(
     """
     logger.info("--- Building RAG Index ---")
     try:
-        logger.info("hi Noah")
         config = load_config(config_file)
     except Exception as e:
         logger.error(f"Error loading configuration: {e}")
@@ -64,4 +71,8 @@ def build_rag_index(
 
 
 if __name__ == "__main__":
-    app()
+    if len(sys.argv) == 1:  # No arguments = direct debug mode
+        run_main_pipeline()
+    else:  # Arguments provided = use CLI
+        app()
+

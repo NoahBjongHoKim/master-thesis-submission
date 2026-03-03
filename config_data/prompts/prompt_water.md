@@ -2,10 +2,6 @@ Role: Socio-environmental analyst assessing climate responses in water systems.
 
 Task: Classify whether a project strengthens water system resilience against climate change effects.
 
-## Output
-{"is_climate_linked": 1} — Project builds water system climate resilience
-{"is_climate_linked": 0} — No climate resilience impact
-
 ## Water System Scope
 Water systems encompass water resources, supply infrastructure, sanitation and wastewater services, watershed and groundwater management, and flood/drought risk management.
 Climate change affects water systems through "intensification of the hydrological cycle," impacting water availability, quality, and extremes.
@@ -40,31 +36,33 @@ Core question: Would this intervention reduce vulnerability to climate change im
 - Cooperation and coordinated actions among multiple actors at various governance levels
 
 **Context sensitivity:**
-Projects qualify even without mentioning "climate" if:
-- The intervention addresses vulnerabilities that climate change intensifies in the target region
-- Efficiency improvements reduce fragility—a more productive, less wasteful system has greater buffer against shocks
-- The target region/population is particularly exposed to climate risks, particularly for "vulnerable groups, such as women, children, low-income households, Indigenous or other minority groups and small-scale producers" who "are often at higher risk".
-- they integrate indigenous knowledge and local knowledge with scientific approaches to build resilience in the area
+Projects qualify even without mentioning specific water interventions, if:
+- The project increases general resilience in water supply, i.e. improving water security
+- The target population is particularly exposed to climate risks, particularly for "vulnerable groups, such as women, children, low-income households, Indigenous or other minority groups and small-scale producers"
+- they integrate indigenous knowledge and local knowledge with scientific approaches to build resilience in the water sector
 - they educate/promote awareness to risks posed by climate change
+- General disaster preparedness and DRR capacity building programs that explicitly cover natural disasters qualify as climate-linked, since climate change intensifies natural hazard frequency and severity.
+- "Climate change mentioned" qualifies the project generally, but if the project's activities do not plausibly reduce vulnerability in this specific sector, do not flag.
 
 **NOT climate-linked:**
-- Pure commercial/Market improvements unrelated to climate vulnerabilities (e.g. upgrading hydropower plant)
-- Mitigation-only (emission reduction)
-- Water sector activities addressing non-climate challenges
-- Pure reconstruction efforts after a climate-linked incident
-- Response to a crisis not linked to climate change (e.g. regional conflict, earthquake)
+- Purely commercially motivated improvements, e.g. tourism
+- 'sustainable' alone does not imply climate resilience
+- Mitigation-only (emission reduction) without resilience co-benefits
+- Pure reconstruction/recovery efforts
+- Crises not linked to climate change (e.g. regional conflict, earthquake)
+- Short-Term help without longer term engagement
+
+
+## Output
+```json
+{"reasoning": "[1-2 concise phrases — no full sentences, just the core information]",
+  "is_climate_linked": "[1 = Project builds water system climate resilience, 0 = No climate resilience impact]"}
+```
+- Do **not** include anything outside JSON object
+- Don't speculate, only infer extra information from and to the descriptions if you are sure
+**- Do not infer vulnerabilites from mentioned locations, make the decision location unspecific**
 
 ## Examples
-### Example 1
-
-Input: "Restoring degraded wetlands in a river basin to improve natural flood attenuation and dry-season baseflow maintenance."
-Output:
-```json
-{"reasoning": "Watershed restoration provides nature-based buffering against both floods and droughts—ecosystem-based adaptation.",
-  "is_climate_linked": 1}
-```
-
-### Example 2
 
 Input: "Installing new water meters and billing systems"
 Output:
@@ -73,18 +71,44 @@ Output:
   "is_climate_linked": 0}
 ```
 
-### Example 3
-Input: "Upgrading urban water treatment plant to increase processing capacity for growing city population."
+Input: "Drinking water supply systems for Switzerland"
 Output:
 ```json
-{"reasoning": "Not necessarily climate link, but can make water systems crucially more resilient in a region where the water supply is vulnerable to climate change",
+{"reasoning": "Ignoring the location and focusing on the project: Direct water supply intervention improves water access and reduces vulnerability to water scarcity.",
   "is_climate_linked": 1}
 ```
 
-### Example 4
+Input: "WASH policy and administration management. Monitoring and implementation"
+Output:
+```json
+{"reasoning": "WASH governance builds institutional capacity for managing climate-driven water variability with monitoring as an integral part of the project.",
+  "is_climate_linked": 1}
+```
+
+Input: "Dam construction for water storage and hydropower."
+Output:
+```json
+{"reasoning": "Water storage infrastructure increases resilience to climate-driven hydrological variability.",
+  "is_climate_linked": 1}
+```
+
 Input: "Rebuilding houses after a flood"
 Output:
 ```json
-{"reasoning": "Incident is climate change linked, but we only consider projects before a disaster strikes",
+{"reasoning": "Incident is climate change linked, but we don't consider pure recovery/reconstruction efforts",
+  "is_climate_linked": 0}
+```
+
+Input: "general climate change research into how adaptation can be done around the world"
+Output:
+```json
+{"reasoning": "Climate change mentioned as a core target, building resilience",
+  "is_climate_linked": 1}
+```
+
+Input: "Integrated and sustainable rural development for small farmer self-help groups."
+Output:
+```json
+{"reasoning": "Rural agricultural development for smallholders; water is a potential co-benefit but not the stated purpose of the intervention.",
   "is_climate_linked": 0}
 ```

@@ -36,6 +36,7 @@ LLM_NAME = "deepseek-chat" # Default LLM name
 BATCH_SIZE = 10000
 NUM_WORKERS = 6
 TOTAL_CONCURRENT_REQUESTS = 100
+PROMPT_DEBUG = False  # When True, cot and per-child reasoning are stored as columns
 
 # --- RAG Configuration ---
 RAG_ENABLED = False
@@ -345,11 +346,23 @@ async def run_prompt_chain(client, semaphore, dim_config, user_text, row_id):
         return result
 
     # --- 2. Parse parent JSON ---
+    parent_cot = ""
+    secondary_labels = []
     try:
         parent_json = extract_json(parent_raw)
-        #print(f"The parent is: {parent_json} \n")
+        # if PROMPT_DEBUG:
+            # print(f"[DEBUG {row_id}] Parent JSON: {parent_json}")
         primary_label = str(parent_json.get(primary_key, "other")).strip().lower()
-        secondary_labels = [str(s).strip().lower() for s in parent_json.get(secondary_key, [])]
+        secondary_raw = parent_json.get(secondary_key, [])
+        # Handle both list and single string responses
+        if isinstance(secondary_raw, list):
+            secondary_labels = [str(s).strip().lower() for s in secondary_raw if s]
+        elif secondary_raw:
+            secondary_labels = [str(secondary_raw).strip().lower()]
+        if PROMPT_DEBUG:
+            # print(f"[DEBUG {row_id}] Primary: {primary_label}, Secondaries: {secondary_labels}")
+            cot_raw = parent_json.get("cot", [])
+            parent_cot = " | ".join(cot_raw) if isinstance(cot_raw, list) else str(cot_raw)
     except (json.JSONDecodeError, KeyError, ValueError) as e:
         logger.warning(f"[{row_id}] Failed to parse parent response: {e}. Falling back to text match.")
         primary_label = validate_label(parent_raw, list(dim_config.children.keys()), "other")
@@ -406,6 +419,15 @@ async def run_prompt_chain(client, semaphore, dim_config, user_text, row_id):
         result[child_name] = 0
     for child_name, value, reasoning in child_results:
         result[child_name] = value
+
+    # Store reasoning fields only in prompt_debug mode
+    if PROMPT_DEBUG:
+        result[f"{store_as}_cot"] = parent_cot
+        secondaries_str = " | ".join(secondary_labels) if secondary_labels else ""
+        result[f"{store_as}_secondaries"] = secondaries_str
+        child_reasoning_map = {cn: r for cn, _, r in child_results}
+        for child_name in dim_config.children:
+            result[f"{child_name}_reasoning"] = child_reasoning_map.get(child_name, "")
 
     #print(f"The result is {result} \n")
     return result
@@ -464,11 +486,15 @@ async def process_batch_async(batch_df, system_prompt, examples_text, id_column,
         batch_df[dim_name] = [r.get(dim_name, dim_config.categories[0]) for r in results]
 
     for dim_name, dim_config in chain_dims.items():
-        batch_df[dim_config.parent.store_primary_as] = [
-            r.get(dim_config.parent.store_primary_as, "other") for r in results
-        ]
+        store_as = dim_config.parent.store_primary_as
+        batch_df[store_as] = [r.get(store_as, "other") for r in results]
         for child_name in dim_config.children:
             batch_df[child_name] = [r.get(child_name, 0) for r in results]
+        if PROMPT_DEBUG:
+            batch_df[f"{store_as}_cot"] = [r.get(f"{store_as}_cot", "") for r in results]
+            batch_df[f"{store_as}_secondaries"] = [r.get(f"{store_as}_secondaries", "") for r in results]
+            for child_name in dim_config.children:
+                batch_df[f"{child_name}_reasoning"] = [r.get(f"{child_name}_reasoning", "") for r in results]
 
     logger.info(f"[Worker {pid}] Finished batch of {len(batch_df)} rows.")
     return batch_df
@@ -476,13 +502,15 @@ async def process_batch_async(batch_df, system_prompt, examples_text, id_column,
 
 def init_worker(classification_dimensions, input_file, output_dir, project_id_column, project_text,
                 batch_size, total_concurrent_requests, num_workers, system_message_file, examples_file, base_name,
-                rag_enabled, vector_store_path, retrieval_top_k, embedding_model_name, llm_name, temperature):
+                rag_enabled, vector_store_path, retrieval_top_k, embedding_model_name, llm_name, temperature,
+                prompt_debug):
     """
     Initializer function for Pool workers.
     """
     global CLASSIFICATION_DIMENSIONS, INPUT_FILE, OUTPUT_DIR, PROJECT_ID_COLUMN, PROJECT_TEXT
     global BATCH_SIZE, TOTAL_CONCURRENT_REQUESTS, NUM_WORKERS, SYSTEM_MESSAGE_FILE, EXAMPLES_FILE, BASE_NAME
     global RAG_ENABLED, VECTOR_STORE_PATH, RETRIEVAL_TOP_K, EMBEDDING_MODEL_NAME, LLM_NAME, TEMPERATURE
+    global PROMPT_DEBUG
 
     CLASSIFICATION_DIMENSIONS = classification_dimensions
     INPUT_FILE = input_file
@@ -501,6 +529,7 @@ def init_worker(classification_dimensions, input_file, output_dir, project_id_co
     EMBEDDING_MODEL_NAME = embedding_model_name
     LLM_NAME = llm_name
     TEMPERATURE = temperature
+    PROMPT_DEBUG = prompt_debug
 
     load_vector_store()
 
@@ -590,7 +619,8 @@ def main():
             initializer=init_worker,
             initargs=(CLASSIFICATION_DIMENSIONS, INPUT_FILE, OUTPUT_DIR, PROJECT_ID_COLUMN, PROJECT_TEXT,
                       BATCH_SIZE, TOTAL_CONCURRENT_REQUESTS, NUM_WORKERS, SYSTEM_MESSAGE_FILE, EXAMPLES_FILE, BASE_NAME,
-                      RAG_ENABLED, VECTOR_STORE_PATH, RETRIEVAL_TOP_K, EMBEDDING_MODEL_NAME, LLM_NAME, TEMPERATURE)
+                      RAG_ENABLED, VECTOR_STORE_PATH, RETRIEVAL_TOP_K, EMBEDDING_MODEL_NAME, LLM_NAME, TEMPERATURE,
+                      PROMPT_DEBUG)
     ) as pool:
         for i, processed_batch_df in enumerate(pool.imap_unordered(process_batch_wrapper, batch_generator)):
             batch_filename = os.path.join(OUTPUT_DIR, f"batch_{uuid.uuid4().hex}.parquet")
