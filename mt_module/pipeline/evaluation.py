@@ -240,74 +240,19 @@ def evaluate_prompt_chain_dimension(df, dim_name, dim_config, true_col_prefix, p
     """
     Evaluate a prompt_chain dimension.
 
-    The primary label is evaluated as single-label classification.  Each child
-    column is evaluated as an independent binary classifier via
-    evaluate_binary_dimension.  A multilabel Hamming loss across all children
-    is also computed.
+    Each child column (sector) is evaluated as an independent binary classifier.
+    A multilabel Hamming loss across all children is also computed.
 
     Note: the end-to-end any_climate_link metric is evaluated separately as a
     top-level binary dimension (see add_any_climate_link_columns /
     evaluate_binary_dimension in evaluate_performance).
 
     Returns:
-        Dictionary with 'primary', per-child, '_hamming_loss', '_sector_overlap',
-        and 'primary_climate_linked_only' results.
+        Dictionary with per-child, '_hamming_loss', and '_sector_overlap' results.
     """
     logger.info(f"Evaluating prompt_chain dimension: {dim_name}")
 
     results = {}
-
-    # --- primary label (single-label) for ALL projects ---
-    store_as = dim_config.parent.store_primary_as
-    true_col = f"{true_col_prefix}{store_as}"
-    pred_col = f"{pred_col_prefix}{store_as}"
-
-    if true_col in df.columns and pred_col in df.columns:
-        y_true = df[true_col].fillna("other").astype(str).str.strip().str.lower()
-        y_pred = df[pred_col].fillna("other").astype(str).str.strip().str.lower()
-        all_labels = sorted(set(y_true) | set(y_pred))
-        report = classification_report(y_true, y_pred, labels=all_labels, zero_division=0, output_dict=True)
-        cm = confusion_matrix(y_true, y_pred, labels=all_labels)
-        results['primary'] = {
-            'type': 'label',
-            'column': store_as,
-            'report': report,
-            'confusion_matrix': cm,
-            'labels': all_labels,
-        }
-    else:
-        logger.warning(f"Missing primary columns for '{dim_name}': {true_col}, {pred_col}")
-
-    # --- primary label for CLIMATE-LINKED projects only ---
-    true_any_climate = f"{true_col_prefix}any_climate_link"
-    if true_any_climate in df.columns or 'true_any_climate_link' in df.columns:
-        # Use the column name that exists
-        climate_col = 'true_any_climate_link' if 'true_any_climate_link' in df.columns else true_any_climate
-
-        # Filter to projects with at least one climate link flagged by annotator
-        df_climate = df[df[climate_col].notna() & (df[climate_col] == 1)].copy()
-
-        if len(df_climate) > 0 and true_col in df.columns and pred_col in df.columns:
-            y_true_climate = df_climate[true_col].fillna("other").astype(str).str.strip().str.lower()
-            y_pred_climate = df_climate[pred_col].fillna("other").astype(str).str.strip().str.lower()
-            all_labels_climate = sorted(set(y_true_climate) | set(y_pred_climate))
-            report_climate = classification_report(
-                y_true_climate, y_pred_climate, labels=all_labels_climate, zero_division=0, output_dict=True
-            )
-            cm_climate = confusion_matrix(y_true_climate, y_pred_climate, labels=all_labels_climate)
-            results['primary_climate_linked_only'] = {
-                'type': 'label',
-                'column': store_as,
-                'report': report_climate,
-                'confusion_matrix': cm_climate,
-                'labels': all_labels_climate,
-                'n_projects': len(df_climate),
-            }
-            logger.info(f"Evaluated primary sector for {len(df_climate)} climate-linked projects")
-        else:
-            logger.warning("No climate-linked projects found for filtered primary sector evaluation")
-    else:
-        logger.warning("true_any_climate_link column not found — skipping climate-linked primary evaluation")
 
     # --- per-child binary columns ---
     # Also collect full-df vectors (fillna(0)) for multilabel Hamming loss.
@@ -453,12 +398,12 @@ def print_evaluation_report(results):
             # --- Hamming loss ---
             hl = metrics.get('_hamming_loss')
             if hl is not None:
-                print(f"\n  Hamming Loss (children, multilabel): {hl:.4f}  (0=perfect)")
+                print(f"\n  Hamming Loss (sectors, multilabel): {hl:.4f}  (0=perfect)")
 
             # --- Micro-averaged metrics ---
             micro = metrics.get('_micro_avg')
             if micro is not None:
-                print(f"\n  --- Micro-Averaged Metrics (All Children) ---")
+                print(f"\n  --- Micro-Averaged Metrics (All Sectors) ---")
                 print(f"  Precision: {micro['precision']:.3f}")
                 print(f"  Recall   : {micro['recall']:.3f}")
                 print(f"  F1-Score : {micro['f1']:.3f}")
@@ -473,47 +418,20 @@ def print_evaluation_report(results):
                 print(f"  Precision-style  : {overlap['precision_mean']:.3f} ± {overlap['precision_std']:.3f}  (|intersection| / |predicted|)")
                 print(f"  Recall-style     : {overlap['recall_mean']:.3f} ± {overlap['recall_std']:.3f}  (|intersection| / |annotated|)")
 
-            # --- Primary sector report (ALL projects) ---
-            if 'primary' in metrics and metrics['primary'] is not None:
-                sub = metrics['primary']
-                label = f"primary ({sub.get('column', 'primary_sector')}) — ALL PROJECTS"
-                print(f"\n  --- {label} (LABEL) ---")
-                print(pd.DataFrame(sub['report']).transpose().to_string())
-                print(f"\n  --- Confusion Matrix: {label} ---")
-                print(pd.DataFrame(
-                    sub['confusion_matrix'],
-                    index=[f"True_{l}" for l in sub['labels']],
-                    columns=[f"Pred_{l}" for l in sub['labels']],
-                ).to_string())
-
-            # --- Primary sector report (CLIMATE-LINKED projects only) ---
-            if 'primary_climate_linked_only' in metrics and metrics['primary_climate_linked_only'] is not None:
-                sub_climate = metrics['primary_climate_linked_only']
-                label_climate = f"primary ({sub_climate.get('column', 'primary_sector')}) — CLIMATE-LINKED ONLY"
-                print(f"\n  --- {label_climate} (LABEL) ---")
-                print(f"  Projects with climate link: {sub_climate['n_projects']}")
-                print(pd.DataFrame(sub_climate['report']).transpose().to_string())
-                print(f"\n  --- Confusion Matrix: {label_climate} ---")
-                print(pd.DataFrame(
-                    sub_climate['confusion_matrix'],
-                    index=[f"True_{l}" for l in sub_climate['labels']],
-                    columns=[f"Pred_{l}" for l in sub_climate['labels']],
-                ).to_string())
-
-            # --- Per-child summary table ---
+            # --- Per-sector summary table ---
             child_keys = [
                 k for k in metrics
-                if k not in ('type', '_hamming_loss', '_micro_avg', '_sector_overlap', 'primary', 'primary_climate_linked_only')
+                if k not in ('type', '_hamming_loss', '_micro_avg', '_sector_overlap')
                 and isinstance(metrics[k], dict)
             ]
             if child_keys:
-                print(f"\n  --- Per-child binary summary ---")
+                print(f"\n  --- Per-sector binary summary ---")
                 summary_rows = []
                 for child_name in child_keys:
                     sm = metrics[child_name]
                     pos = _get_positive_class_stats(sm['report'])
                     summary_rows.append({
-                        'child':       child_name,
+                        'sector':      child_name,
                         'n_annotated': sm.get('n_annotated', '—'),
                         'n_pos_true':  sm.get('n_positive_true', '—'),
                         'n_pos_pred':  sm.get('n_positive_pred', '—'),
@@ -528,7 +446,7 @@ def print_evaluation_report(results):
                 f1s = [row['f1'] for row in summary_rows]
 
                 summary_rows.append({
-                    'child':       '─────────────',
+                    'sector':      '─────────────',
                     'n_annotated': '',
                     'n_pos_true':  '',
                     'n_pos_pred':  '',
@@ -537,7 +455,7 @@ def print_evaluation_report(results):
                     'f1':          '',
                 })
                 summary_rows.append({
-                    'child':       'macro-avg',
+                    'sector':      'macro-avg',
                     'n_annotated': '',
                     'n_pos_true':  sum(row['n_pos_true'] for row in summary_rows[:-1] if isinstance(row['n_pos_true'], int)),
                     'n_pos_pred':  sum(row['n_pos_pred'] for row in summary_rows[:-1] if isinstance(row['n_pos_pred'], int)),
@@ -565,7 +483,7 @@ def print_evaluation_report(results):
                     ) / total_support
 
                     summary_rows.append({
-                        'child':       'weighted-avg',
+                        'sector':      'weighted-avg',
                         'n_annotated': '',
                         'n_pos_true':  total_support,
                         'n_pos_pred':  '',
@@ -588,15 +506,12 @@ def _print_project_details(row, idx, df, dim_config, true_prefix, pred_prefix, t
     Helper function to print detailed information for a single project row.
     Reused across different sections of the prompt debug report.
     """
-    store_as = dim_config.parent.store_primary_as
-    cot_col = f"{store_as}_cot"
-    sec_col = f"{store_as}_secondaries"
+    cot_col = "_cot"
+    labels_col = "_labels"
 
     text = str(row.get(text_col, "")) if text_col in df.columns else "(text not available)"
 
     # Annotator info
-    ann_primary_col = f"{true_prefix}{store_as}"
-    ann_primary = str(row[ann_primary_col]) if ann_primary_col in df.columns else "N/A"
     ann_flagged = [
         child_name for child_name in dim_config.children
         if f"{true_prefix}{child_name}" in df.columns
@@ -605,9 +520,7 @@ def _print_project_details(row, idx, df, dim_config, true_prefix, pred_prefix, t
     ]
 
     # LLM info
-    llm_primary_col = f"{pred_prefix}{store_as}"
-    llm_primary = str(row[llm_primary_col]) if llm_primary_col in df.columns else "N/A"
-    llm_secondaries = str(row.get(sec_col, "")) if sec_col in df.columns else ""
+    llm_labels = str(row.get(labels_col, "")) if labels_col in df.columns else ""
     llm_flagged = [
         child_name for child_name in dim_config.children
         if f"{pred_prefix}{child_name}" in df.columns
@@ -615,11 +528,10 @@ def _print_project_details(row, idx, df, dim_config, true_prefix, pred_prefix, t
         and int(row[f"{pred_prefix}{child_name}"]) == 1
     ]
 
-    # Get all mentioned sectors (primary + secondaries) for reasoning display
-    llm_mentioned = [llm_primary.strip().lower()]
-    if llm_secondaries:
-        secondary_list = [s.strip().lower() for s in llm_secondaries.split("|") if s.strip()]
-        llm_mentioned.extend(secondary_list)
+    # Get all mentioned sectors from labels
+    llm_mentioned = []
+    if llm_labels:
+        llm_mentioned = [s.strip().lower() for s in llm_labels.split("|") if s.strip()]
     # Filter to only include sectors that have child configs
     llm_mentioned = [s for s in llm_mentioned if s in dim_config.children]
 
@@ -627,17 +539,15 @@ def _print_project_details(row, idx, df, dim_config, true_prefix, pred_prefix, t
 
     print(f"\n  [Row {idx}]")
     print(f"  ANNOTATOR:")
-    print(f"    Primary : {ann_primary}")
     print(f"    Flagged : {', '.join(ann_flagged) if ann_flagged else '(none)'}")
     print(f"  LLM:")
-    print(f"    Primary    : {llm_primary}")
-    print(f"    Secondaries: {llm_secondaries if llm_secondaries else '(none)'}")
-    print(f"    Flagged    : {', '.join(llm_flagged) if llm_flagged else '(none)'}")
+    print(f"    Labels  : {llm_labels if llm_labels else '(none)'}")
+    print(f"    Flagged : {', '.join(llm_flagged) if llm_flagged else '(none)'}")
     print(f"  COT: {cot if cot else '(empty)'}")
 
-    # Show reasoning for all mentioned children (primary + secondaries)
+    # Show reasoning for all mentioned sectors
     if llm_mentioned:
-        print(f"  PER-CHILD REASONING (for mentioned sectors):")
+        print(f"  PER-SECTOR REASONING (for mentioned sectors):")
         for cn in llm_mentioned:
             r_col = f"{cn}_reasoning"
             reasoning = str(row.get(r_col, "")) if r_col in df.columns else "(not stored)"
@@ -649,7 +559,7 @@ def _print_project_details(row, idx, df, dim_config, true_prefix, pred_prefix, t
         print(f"    {line}")
 
 
-def print_prompt_debug_report(df, dim_name, dim_config, true_prefix, pred_prefix, sample_size, text_col="text"):
+def print_prompt_debug_report(df, dim_name, dim_config, true_prefix, pred_prefix, sample_size, eval_results=None, text_col="text"):
     """
     Print a Prompt Debug Report for a prompt_chain dimension.
 
@@ -665,41 +575,21 @@ def print_prompt_debug_report(df, dim_name, dim_config, true_prefix, pred_prefix
         true_prefix: Column prefix for ground-truth labels (e.g. 'true_')
         pred_prefix: Column prefix for predicted labels (e.g. '')
         sample_size: Maximum misaligned samples to show per category
+        eval_results: Optional evaluation results dict containing confusion matrices
         text_col: Name of the column containing the raw project text
     """
-    store_as = dim_config.parent.store_primary_as
-
     print("\n" + "=" * 80)
     print("PROMPT DEBUG REPORT")
     print(f"Dimension: {dim_name}  |  sample_size={sample_size}")
     print("=" * 80)
 
-    # ── primary_sector ────────────────────────────────────────────────────────
-    true_col = f"{true_prefix}{store_as}"
-    pred_col = f"{pred_prefix}{store_as}"
-
-    if true_col in df.columns and pred_col in df.columns:
-        y_true = df[true_col].astype(str).str.strip().str.lower()
-        y_pred = df[pred_col].astype(str).str.strip().str.lower()
-        misaligned = df[y_true != y_pred]
-        sample = misaligned.sample(n=min(sample_size, len(misaligned)), random_state=42) if len(misaligned) > 0 else misaligned
-
-        print(f"\n{'─' * 80}")
-        print(f"  PRIMARY SECTOR  —  {len(misaligned)} misaligned rows  (showing {len(sample)})")
-        print(f"{'─' * 80}")
-
-        for idx, row in sample.iterrows():
-            _print_project_details(row, idx, df, dim_config, true_prefix, pred_prefix, text_col)
-    else:
-        print(f"\n  [primary_sector] columns missing: {true_col}, {pred_col}")
-
-    # ── per-child categories ──────────────────────────────────────────────────
+    # ── per-sector categories ──────────────────────────────────────────────────
     for child_name in dim_config.children:
         true_col = f"{true_prefix}{child_name}"
         pred_col = f"{pred_prefix}{child_name}"
 
         if true_col not in df.columns or pred_col not in df.columns:
-            print(f"\n  [child: {child_name}] columns missing: {true_col}, {pred_col}")
+            print(f"\n  [sector: {child_name}] columns missing: {true_col}, {pred_col}")
             continue
 
         y_true = df[true_col].fillna(0).astype(int)
@@ -708,8 +598,21 @@ def print_prompt_debug_report(df, dim_name, dim_config, true_prefix, pred_prefix
         sample = misaligned.sample(n=min(sample_size, len(misaligned)), random_state=42) if len(misaligned) > 0 else misaligned
 
         print(f"\n{'─' * 80}")
-        print(f"  CHILD: {child_name.upper()}  —  {len(misaligned)} misaligned rows  (showing {len(sample)})")
+        print(f"  SECTOR: {child_name.upper()}  —  {len(misaligned)} misaligned rows  (showing {len(sample)})")
         print(f"{'─' * 80}")
+
+        # Print confusion matrix if available in eval_results
+        if eval_results and child_name in eval_results:
+            child_metrics = eval_results[child_name]
+            if child_metrics and 'confusion_matrix' in child_metrics:
+                print(f"\n  --- Confusion Matrix: {child_name} ---")
+                cm_df = pd.DataFrame(
+                    child_metrics['confusion_matrix'],
+                    index=[f"True_{l}" for l in child_metrics['labels']],
+                    columns=[f"Pred_{l}" for l in child_metrics['labels']],
+                )
+                print(cm_df.to_string())
+                print()
 
         for idx, row in sample.iterrows():
             _print_project_details(row, idx, df, dim_config, true_prefix, pred_prefix, text_col)
@@ -775,17 +678,14 @@ def evaluate_performance():
         #     with their NaN values so that n_annotated counts stay accurate.
         for dim_name, dim_config in CLASSIFICATION_DIMENSIONS.items():
             if dim_config.type == 'prompt_chain':
-                store_as = dim_config.parent.store_primary_as
                 for child_name in dim_config.children:
                     if child_name in df.columns:
                         df[child_name] = df[child_name].fillna(0)
                 if PROMPT_DEBUG:
-                    cot_col = f"{store_as}_cot"
-                    if cot_col in df.columns:
-                        df[cot_col] = df[cot_col].fillna("")
-                    sec_col = f"{store_as}_secondaries"
-                    if sec_col in df.columns:
-                        df[sec_col] = df[sec_col].fillna("")
+                    if "_cot" in df.columns:
+                        df["_cot"] = df["_cot"].fillna("")
+                    if "_labels" in df.columns:
+                        df["_labels"] = df["_labels"].fillna("")
                     for child_name in dim_config.children:
                         r_col = f"{child_name}_reasoning"
                         if r_col in df.columns:
@@ -844,10 +744,13 @@ def evaluate_performance():
         if PROMPT_DEBUG:
             for dim_name, dim_config in CLASSIFICATION_DIMENSIONS.items():
                 if dim_config.type == 'prompt_chain':
+                    # Pass the evaluation results for this dimension to show confusion matrices
+                    dim_results = results.get(dim_name)
                     print_prompt_debug_report(
                         df, dim_name, dim_config,
                         true_prefix, pred_prefix,
-                        PROMPT_DEBUG_SAMPLE_SIZE
+                        PROMPT_DEBUG_SAMPLE_SIZE,
+                        eval_results=dim_results
                     )
 
         # 4. Print comprehensive report

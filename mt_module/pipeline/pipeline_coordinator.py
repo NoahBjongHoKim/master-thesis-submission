@@ -180,7 +180,6 @@ def run_single_file_pipeline(config: PipelineConfig, return_output_path: bool = 
         classifier.SYSTEM_MESSAGE_FILE = config.prompt_file
         classifier.BASE_NAME = base_name
         classifier.CLASSIFICATION_DIMENSIONS = config.classification_dimensions
-        classifier.EXAMPLES_FILE = config.examples_file
         classifier.LLM_NAME = config.llm_name
         classifier.PROMPT_REPETITION = config.prompt_repetition
         classifier.TEMPERATURE = config.temperature

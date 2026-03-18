@@ -40,36 +40,32 @@ Core question: Would this intervention reduce vulnerability to climate change im
 - Recognition of land rights and cooperation with Indigenous Peoples and local communities
 - Structural food aid over a sustained period of time
 - Sustainable cooking techniques like biochar or self-made methane
+- Decrease food import dependency (nd-gain)
 
 **Context sensitivity:**
-Projects qualify even without mentioning specific food interventions if:
-- The project increases general resilience in food supply, e.g. improving food security or increasing self-reliance
-- Small-scale farmers and fishing communities are inherently climate-vulnerable; rural development projects specifically targeting these groups qualify even without explicit climate language
-- The target population is particularly exposed to climate risks, particularly for "vulnerable groups, such as women, children, low-income households, Indigenous or other minority groups and small-scale producers"
-- they integrate indigenous knowledge and local knowledge with scientific approaches to build resilience in the food sector
-- they educate/promote awareness to risks posed by climate change
-- General disaster preparedness and DRR capacity building programs that explicitly cover natural disasters qualify as climate-linked, since climate change intensifies natural hazard frequency and severity.
-- "Climate change mentioned" qualifies the project generally, but if the project's activities do not plausibly reduce vulnerability in this specific sector, do not flag.
-
+Projects qualify even without explicitly mentioning climate resilience activities, if:
+- The project increases general resilience in food supply, e.g. improving food security or increasing self-reliance; ["National food security strategy reducing import dependency" → Yes, 1], ["Export certification program for food producers" → No, 0]
+- Small-scale farmers and fishing communities are inherently climate-vulnerable; rural development projects specifically targeting these groups qualify even without explicit climate language; ["Livelihood support program for smallholder farmers" → Yes, 1], ["Agricultural subsidy program for large commercial farms" → No, 0]
+- They integrate indigenous knowledge and local knowledge with scientific approaches to build resilience in the food sector; ["Participatory crop rotation management project" → Yes, 1], ["Documenting traditional recipes for cultural heritage preservation" → No, 0]
+- They educate/promote awareness to risks posed by climate change; ["Training farmers on climate-smart practices and weather risk" → Yes, 1], ["General food hygiene awareness campaign" → No, 0]
 
 **NOT climate-linked:**
-- Purely commercially motivated improvements, e.g. tourism
-- 'sustainable' alone does not imply climate resilience
-- Admin fees without further context
-- Mitigation-only (emission reduction) without resilience co-benefits
-- Pure reconstruction/recovery efforts
-- Crises not linked to climate change (e.g. regional conflict, earthquake)
-- Water management or infrastructure projects where food production is a downstream benefit but not the stated purpose
-- Short-Term help without longer term engagement
+- Purely commercially improvements; ["Promoting local cuisine to attract tourists" → No, 0], ["Improving food storage to reduce losses" → Yes, 1]
+- 'sustainable' alone does not imply climate resilience; ["Sustainable agriculture certification program" → No, 0], ["Sustainable agriculture program building drought tolerance" → Yes, 1]
+- "Climate change mentioned" doesn't qualify the project alone, if the project's activities do not plausibly reduce vulnerability in this specific sector, do not flag; ["Climate project improving urban mobility" → No, 0], ["Climate project introducing drought-tolerant crop varieties" → Yes, 1]
+- Mitigation-only (emission reduction) without resilience co-benefits; ["Reducing methane from livestock with no productivity co-benefit" → No, 0], ["Agroforestry reducing emissions while diversifying farmer income and improving soil health" → Yes, 1]
+- Pure reconstruction/recovery efforts; ["Restocking livestock after a disaster" → No, 0], ["Post-disaster agricultural recovery program with climate-resilient variety introduction" → Yes, 1]
+- Crises not linked to climate change (e.g. regional conflict, earthquake); ["Sustained food aid in a conflict region" → No, 0], ["Systematic food assistance program addressing chronic climate-driven food insecurity" → Yes, 1]
+- Short-term help without longer term engagement; ["Emergency food distribution after a flood" → No, 0], ["Sustained rural development program" → Yes, 1]
 
 ## Output
 ```json
 {"reasoning": "[1-2 concise phrases — no full sentences, just the core information]",
-  "is_climate_linked": "[1 = Project builds food system climate resilience, 0 = No climate resilience impact]"}
+  "is_climate_linked": "[1 = Project builds climate resilience, 0 = No climate resilience impact]"}
 ```
 - Do **not** include anything outside JSON object
-- Don't speculate, only infer extra information from and to the descriptions if you are sure
-**- Do not infer vulnerabilites from mentioned locations, make the decision location unspecific**
+- Think about plausible co-benefits of the project to this sector, but don't speculate
+- Location may be used only to identify known conflict regions. If a project mentions emergencies, crisis response, or reconstruction in an active or recent conflict zone, treat the emergency cause as conflict-driven rather than climate-driven, unless the text explicitly states otherwise. Do not use location to infer climate vulnerability.
 
 
 ## Examples
@@ -77,7 +73,7 @@ Projects qualify even without mentioning specific food interventions if:
 Input: "Strengthen the rural agriculture sector through insurance schemes in Switzerland"
 Output:
 ```json
-{"reasoning": "Ignoring the location and focusing on the project: No explicit climate link, but increased resilience can benefit adaptation to climate change in regions with vulnerable food supply",
+{"reasoning": "Switzerland is not a conflict zone, ignoring location for analysis: No explicit climate link, but increased resilience can benefit adaptation to climate change in regions with vulnerable food supply",
   "is_climate_linked": 1}
 ```
 
@@ -88,30 +84,10 @@ Output:
   "is_climate_linked": 0}
 ```
 
-Input: "general climate change research into how adaptation can be done around the world"
-Output:
-```json
-{"reasoning": "Climate change mentioned as a core target, building resilience",
-  "is_climate_linked": 1}
-```
-
-Input: "general development of rural regions"
-Output:
-```json
-{"reasoning": "General development, could benefit the food system but too little information is available",
-  "is_climate_linked": 0}
-```
-Input: "general development of rural regions, improving self-reliance"
-Output:
-```json
-{"reasoning": "General development, increased self reliance considered extra resilient",
-  "is_climate_linked": 1}
-```
-
 Input: "WWF fund contribution, forestry initiative in indonesia"
 Output:
 ```json
-{"reasoning": "Mostly ecosystem focused, forestry so generally doesn't automatically imply agroforestry for food",
+{"reasoning": "Forestry alone is too general, doesn't automatically imply agroforestry for food",
   "is_climate_linked": 0}
 ```
 
@@ -120,18 +96,4 @@ Output:
 ```json
 {"reasoning": "Higher productivity increases food security in times of crisis",
   "is_climate_linked": 1}
-```
-
-Input: "Sustainable school food program"
-Output:
-```json
-{"reasoning": "Doesn't contribute much to improve overall food security for the population",
-  "is_climate_linked": 0}
-```
-
-Input: "rural road rehabilitation"
-Output:
-```json
-{"reasoning": "Can support food sector but only indirectly, rehabilitation doesn't add capacity here.",
-  "is_climate_linked": 0}
 ```

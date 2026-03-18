@@ -34,48 +34,47 @@ Core question: Would this intervention reduce vulnerability to climate change im
 - Groundwater management and protection
 - Indigenous knowledge and local knowledge integrated with technical knowledge
 - Cooperation and coordinated actions among multiple actors at various governance levels
+- Decrease water import dependency (nd-gain)
+- Increase access to drinking water (nd-gain)
 
 **Context sensitivity:**
-Projects qualify even without mentioning specific water interventions, if:
-- The project increases general resilience in water supply, i.e. improving water security
-- The target population is particularly exposed to climate risks, particularly for "vulnerable groups, such as women, children, low-income households, Indigenous or other minority groups and small-scale producers"
-- they integrate indigenous knowledge and local knowledge with scientific approaches to build resilience in the water sector
-- they educate/promote awareness to risks posed by climate change
-- General disaster preparedness and DRR capacity building programs that explicitly cover natural disasters qualify as climate-linked, since climate change intensifies natural hazard frequency and severity.
-- "Climate change mentioned" qualifies the project generally, but if the project's activities do not plausibly reduce vulnerability in this specific sector, do not flag.
+Projects qualify even without explicitly mentioning climate resilience activities, if:
+- The project increases general resilience in water supply, i.e. improving water security; ["Community water security program" → Yes, 1], ["Installing water meters and billing infrastructure" → No, 0]
+- They integrate indigenous knowledge and local knowledge with scientific approaches to build resilience in the water sector; ["Participatory project management for watershed management" → Yes, 1], ["Documentary movie about indigenous water practices" → No, 0]
+- They educate/promote awareness to risks posed by climate change; ["Training local officials on climate-driven flood and drought risk management" → Yes, 1], ["Public awareness campaign to drink more water" → No, 0]
 
 **NOT climate-linked:**
-- Purely commercially motivated improvements, e.g. tourism
-- 'sustainable' alone does not imply climate resilience
-- Mitigation-only (emission reduction) without resilience co-benefits
-- Pure reconstruction/recovery efforts
-- Crises not linked to climate change (e.g. regional conflict, earthquake)
-- Short-Term help without longer term engagement
-
+- Purely commercially improvements; ["Upgrading water supply infrastructure at a luxury resort" → No, 0], ["Upgrading water supply infrastructure in the wider city" → Yes, 1]
+- 'sustainable' alone does not imply climate resilience; ["Sustainable water project" → No, 0], ["Sustainable water management project reducing vulnerability to seasonal drought" → Yes, 1]
+- "Climate change mentioned" doesn't qualify the project alone, if the project's activities do not plausibly reduce vulnerability in this specific sector, do not flag; ["Climate change adaptation project" → No, 0], ["Climate change adaptation project strengthening watershed governance" → Yes, 1]
+- Mitigation-only (emission reduction) without resilience co-benefits, but note that also mainly mitigation projects can have a positive impact in this sector, co-benefitting resilience; ["Wastewater treatment plant reducing methane emissions" → No, 0], ["Wetland restoration reducing emissions while buffering flood and drought extremes" → Yes, 1]
+- Pure reconstruction/recovery efforts; ["Rebuilding flood-damaged water infrastructure" → No, 0], ["Rebuilding flood-damaged water infrastructure with upgraded design standards for future flood resilience" → Yes, 1]
+- Crises not linked to climate change (e.g. regional conflict, earthquake); ["water trucking in Sudan" → No, 0], ["water supply following drought" → Yes, 1]
+- Short-term help without longer term engagement; ["Emergency water distribution following a flood" → No, 0], ["Systematic water access program" → Yes, 1]
 
 ## Output
 ```json
 {"reasoning": "[1-2 concise phrases — no full sentences, just the core information]",
-  "is_climate_linked": "[1 = Project builds water system climate resilience, 0 = No climate resilience impact]"}
+  "is_climate_linked": "[1 = Project builds climate resilience, 0 = No climate resilience impact]"}
 ```
 - Do **not** include anything outside JSON object
-- Don't speculate, only infer extra information from and to the descriptions if you are sure
-**- Do not infer vulnerabilites from mentioned locations, make the decision location unspecific**
+- Think about plausible co-benefits of the project to this sector, but don't speculate
+- Location may be used only to identify known conflict regions. If a project mentions emergencies, crisis response, or reconstruction in an active or recent conflict zone, treat the emergency cause as conflict-driven rather than climate-driven, unless the text explicitly states otherwise. Do not use location to infer climate vulnerability.
 
 ## Examples
-
-Input: "Installing new water meters and billing systems"
-Output:
-```json
-{"reasoning": "Mostly commercial, no direct climate link",
-  "is_climate_linked": 0}
-```
 
 Input: "Drinking water supply systems for Switzerland"
 Output:
 ```json
-{"reasoning": "Ignoring the location and focusing on the project: Direct water supply intervention improves water access and reduces vulnerability to water scarcity.",
+{"reasoning": "Switzerland is not a conflict zone, so ignoring location and focusing on project: Direct water supply intervention improves water access and reduces vulnerability to water scarcity.",
   "is_climate_linked": 1}
+```
+
+Input: "Integrated and sustainable rural development for small farmer self-help groups."
+Output:
+```json
+{"reasoning": "Rural agricultural development for smallholders; potentially water is touched but that is speculative",
+  "is_climate_linked": 0}
 ```
 
 Input: "WASH policy and administration management. Monitoring and implementation"
@@ -90,25 +89,4 @@ Output:
 ```json
 {"reasoning": "Water storage infrastructure increases resilience to climate-driven hydrological variability.",
   "is_climate_linked": 1}
-```
-
-Input: "Rebuilding houses after a flood"
-Output:
-```json
-{"reasoning": "Incident is climate change linked, but we don't consider pure recovery/reconstruction efforts",
-  "is_climate_linked": 0}
-```
-
-Input: "general climate change research into how adaptation can be done around the world"
-Output:
-```json
-{"reasoning": "Climate change mentioned as a core target, building resilience",
-  "is_climate_linked": 1}
-```
-
-Input: "Integrated and sustainable rural development for small farmer self-help groups."
-Output:
-```json
-{"reasoning": "Rural agricultural development for smallholders; water is a potential co-benefit but not the stated purpose of the intervention.",
-  "is_climate_linked": 0}
 ```

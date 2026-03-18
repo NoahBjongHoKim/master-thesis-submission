@@ -15,9 +15,8 @@
 mode: prompt_debug
 
 # Input/Output Settings
-input_file: "/Users/noahkim/Library/Mobile Documents/com~apple~CloudDocs/Documents/Studium/Master_Thesis/mt-repository/data/interim/validation/validation_stratified_annotation_combined.csv"
+input_file: "/Users/noahkim/Library/Mobile Documents/com~apple~CloudDocs/Documents/Studium/Master_Thesis/mt-repository/data/interim/validation/validation_stratified_annotation_2 copy.csv"
 prompt_file: "config_data/prompts/prompt_ndgain_categories.md"
-examples_file: "config_data/prompts/examples_no_examples.md"
 
 
 # Output directory structure
@@ -43,20 +42,16 @@ classification_dimensions:
     type: prompt_chain
     parent:
       prompt_file: "config_data/prompts/prompt_ndgain_categories.md"
-      examples_file: "config_data/prompts/examples_no_examples.md"
-      output_fields:
-        primary: "primary_label"
-        secondary: "secondary_labels"
-      store_primary_as: "primary_sector"
+      output_field: "labels"
     children:
       food:
         prompt_file: "config_data/prompts/prompt_food.md"
         output_field: "is_climate_linked"
-      health:
-        prompt_file: "config_data/prompts/prompt_health.md"
-        output_field: "is_climate_linked"
       water:
         prompt_file: "config_data/prompts/prompt_water.md"
+        output_field: "is_climate_linked"
+      health:
+        prompt_file: "config_data/prompts/prompt_health.md"
         output_field: "is_climate_linked"
       ecosystem:
         prompt_file: "config_data/prompts/prompt_ecosystem.md"
@@ -66,6 +61,9 @@ classification_dimensions:
         output_field: "is_climate_linked"
       infrastructure:
         prompt_file: "config_data/prompts/prompt_infrastructure.md"
+        output_field: "is_climate_linked"
+      general:
+        prompt_file: "config_data/prompts/prompt_general.md"
         output_field: "is_climate_linked"
       other:
         prompt_file: "config_data/prompts/prompt_other.md"

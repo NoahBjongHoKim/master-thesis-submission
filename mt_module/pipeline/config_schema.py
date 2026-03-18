@@ -59,19 +59,9 @@ class PromptChainParent(BaseModel):
         description="Path to the parent prompt file."
     )
 
-    examples_file: str = Field(
-        ...,
-        description="Path to the examples file for the parent prompt."
-    )
-
-    output_fields: Dict[str, str] = Field(
-        ...,
-        description="Maps logical names ('primary', 'secondary') to the actual JSON keys the parent returns."
-    )
-
-    store_primary_as: str = Field(
-        ...,
-        description="Column name under which the primary label is stored in the output."
+    output_field: str = Field(
+        default="labels",
+        description="JSON key to read from the parent's response (e.g. 'labels' for a list of sectors)."
     )
 
     class Config:
@@ -155,11 +145,6 @@ class PipelineConfig(BaseModel):
     prompt_file: str = Field(
         default=str(PROJ_ROOT / "config_data/prompts/prompt_prefiltering.md"),
         description="Path to the system prompt file"
-    )
-
-    examples_file: str = Field(
-        default=str(PROJ_ROOT / "config_data/prompts/examples.md"),
-        description="Path to the examples file"
     )
 
     include_recipient: bool = Field(
@@ -267,7 +252,7 @@ class PipelineConfig(BaseModel):
         description="Whether to delete intermediate files after pipeline completion"
     )
 
-    @field_validator('prompt_file', 'examples_file')
+    @field_validator('prompt_file')
     @classmethod
     def validate_file_exists(cls, v: str, info) -> str:
         """Validate that required files exist."""
@@ -298,12 +283,8 @@ class PipelineConfig(BaseModel):
         """Validate that all prompt files referenced inside prompt_chain dimensions exist."""
         for dim_name, dim_config in self.classification_dimensions.items():
             if dim_config.type == 'prompt_chain':
-                for label, path in [
-                    ('parent.prompt_file', dim_config.parent.prompt_file),
-                    ('parent.examples_file', dim_config.parent.examples_file),
-                ]:
-                    if not Path(path).exists():
-                        raise ValueError(f"Dimension '{dim_name}': {label} does not exist: {path}")
+                if not Path(dim_config.parent.prompt_file).exists():
+                    raise ValueError(f"Dimension '{dim_name}': parent.prompt_file does not exist: {dim_config.parent.prompt_file}")
                 for child_name, child in dim_config.children.items():
                     if not Path(child.prompt_file).exists():
                         raise ValueError(

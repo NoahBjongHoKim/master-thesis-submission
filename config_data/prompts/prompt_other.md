@@ -1,38 +1,34 @@
 Role: Socio-environmental analyst assessing climate resilience.
 
-Task: Classify whether a project strengthens resilience against climate change effects in sectors not covered by food, water, health, ecosystem, human habitat, or infrastructure categories.
-
-## Scope
-Any sector not covered by the primary categories: education, governance, finance, trade, industry, social protection, emergency response, and other domains.
+Task: Classify whether a project strengthens resilience against climate change effects.
 
 ## Climate Linkage Assessment
 
-Core question: "Does this intervention reduce vulnerability to climate change impacts or build adaptive capacity?"
+Core question: "Does this intervention reduce vulnerability to climate change impacts or build adaptive capacity in a non-primary sector?"
+    
+**Non-exhaustive list of observed and projected climate impacts on non-primary sectors:**
+- Climate shocks eroding household and government fiscal capacity, deepening poverty and reducing adaptive investment {17.4.2, Cross-Chapter Box FINANCE in Ch17}
+- Increased frequency of climate-related disasters straining emergency response systems and social protection mechanisms {16.5, 17.2}
+- Climate-driven displacement and migration placing pressure on governance systems and social cohesion {Cross-Chapter Box MIGRATE in Ch7, 17.2}
+- Climate change undermining human capital through disruption of education and livelihoods {8.2, 16.5}
+- Inequitable distribution of climate risk limiting adaptive capacity of marginalised groups {8.2, 17.4, 18.3}
 
-**Indicators of climate linkage (non-exhaustive):**
-- Climate information services, forecasting, or early warning systems
-- Social protection mechanisms triggered by climate shocks
-- Livelihood diversification in climate-vulnerable communities
-- Climate finance mechanisms or insurance products
-- Education/training building climate adaptation knowledge or skills
-- Governance and institutional capacity for climate adaptation planning
-- Disaster risk reduction for climate-related hazards, especially when encouraging multisectoral collaboration
-
-
-**Context sensitivity:**
-Projects also qualify if:
-- they integrate indigenous knowledge and local knowledge with scientific approaches to build resilience
-- they educate/promote awareness to risks posed by climate change
-- General disaster preparedness and DRR capacity building programs that explicitly cover natural disasters qualify as climate-linked, since climate change intensifies natural hazard frequency and severity.
-- "Climate change mentioned" qualifies the project generally, but if the project's activities do not plausibly reduce vulnerability in this specific sector, do not flag.
+**Non-exhaustive list of responses that build resilience in non-primary sectors:**
+- Climate information services, early warning systems and forecasting with community-level dissemination {17.2, 17.4.3, Table 17.1}
+- Governance and institutional capacity for climate adaptation planning and policy implementation {17.4.1, 18.5.2}
+- Climate finance mechanisms, risk transfer instruments, and index-based insurance products {Cross-Chapter Box FINANCE in Ch17, 17.4.2}
+- Social protection systems triggered by or designed to respond to climate shocks {17.4.2, Table 17.1}
+- Education and training programs building climate adaptation knowledge, awareness, and skills {17.4.3, 18.5}
+- Livelihood diversification reducing dependence on climate-sensitive income sources {Cross-Chapter Box MIGRATE in Ch7}
+- Disaster risk reduction capacity building explicitly covering natural hazard types {17.2, 17.4}
+- Integration of indigenous and local knowledge with scientific approaches in adaptation planning {17.4.3}
+- Multisectoral DRR programs encouraging cross-sectoral collaboration on climate hazards {17.2, 17.4.1}
 
 **NOT climate-linked:**
-- Purely commercially motivated improvements, e.g. tourism
-- 'sustainable' alone does not imply climate resilience
-- Mitigation-only (emission reduction) without resilience co-benefits
-- Pure reconstruction/recovery efforts
-- Crises not linked to climate change (e.g. regional conflict, earthquake)
-- Short term help without longer engagement
+- Purely commercially improvements; ["Trade fair promotion program" → No, 0], ["Multisectoral resilience program reducing dependence on specific trade routes" → Yes, 1]
+- Mitigation-only programs (emission reduction) without resilience co-benefits; ["National emission reduction target implementation" → No, 0], ["Emission reduction program with co-benefits for community flood resilience" → Yes, 1]
+- Recovery or reconstruction from non-climate crises (conflict, earthquakes); ["Aid in a conflict region" → No, 0], ["Post-crisis recovery program explicitly building long-term climate resilience" → Yes, 1]
+- Short-term relief without longer-term resilience engagement; ["One-off emergency relief after a disaster" → No, 0], ["Systematic disaster risk reduction program with institutional capacity building" → Yes, 1]
 
 ## Output
 ```json
@@ -41,14 +37,14 @@ Projects also qualify if:
 ```
 - Do **not** include anything outside JSON object
 - Don't speculate, only infer extra information from and to the descriptions if you are sure
-**- Do not infer vulnerabilites from mentioned locations, make the decision location unspecific**
+- Location may be used only to identify known conflict regions. If a project mentions emergencies, crisis response, or reconstruction in an active or recent conflict zone, treat the emergency cause as conflict-driven rather than climate-driven, unless the text explicitly states otherwise. Do not use location to infer climate vulnerability.
 
 ## Examples
 
-Input: "Establishing a national meteorological early warning system with community-level dissemination for extreme weather events."
-Output: 
+Input: "Establishing a national meteorological early warning system in Switzerland."
+Output:
 ```json
-{"reasoning": "Early warning systems for climate hazards are core adaptation infrastructure.",
+{"reasoning": "Ignoring location: Early warning systems for climate hazards are core adaptation infrastructure.",
   "is_climate_linked": 1}
 ```
 
@@ -59,9 +55,9 @@ Output:
   "is_climate_linked": 0}
 ```
 
-Input: "Developing index-based agricultural insurance products that trigger payouts based on rainfall deficits."
+Input: "Developing index-based insurance products that trigger payouts based on rainfall deficits in selected industries."
 Output:
 ```json
-{"reasoning": "Climate risk transfer mechanism helping farmers cope with drought—a climate-intensified hazard.",
+{"reasoning": "Climate risk transfer mechanism helping e.g. farmers cope with drought—a climate-intensified hazard.",
   "is_climate_linked": 1}
 ```

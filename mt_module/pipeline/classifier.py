@@ -22,7 +22,6 @@ from mt_module.config import LOGS_DIR
 INPUT_FILE = ""
 OUTPUT_DIR = ""
 SYSTEM_MESSAGE_FILE = ""
-EXAMPLES_FILE = ""
 PROJECT_ID_COLUMN = ""
 PROJECT_TEXT = ""
 BASE_NAME = ""
@@ -79,7 +78,7 @@ def get_retrieved_context(query: str) -> str:
 
 
 # --- Climate Hit Logging ---
-def log_climate_hit(row_id, primary_label, hits, user_text=""):
+def log_climate_hit(row_id, sectors, hits, user_text=""):
     """
     Write one log entry per project whenever any child dimension fires is_climate_linked=1.
 
@@ -88,11 +87,11 @@ def log_climate_hit(row_id, primary_label, hits, user_text=""):
     processes cannot interleave their output.
 
     Args:
-        row_id:        Project identifier (PROJECT_ID_COLUMN value).
-        primary_label: Primary sector label returned by the parent prompt.
-        hits:          List of (category_name, reasoning) tuples for every
-                       child that returned is_climate_linked=1.
-        user_text:     The raw project description that was classified.
+        row_id:    Project identifier (PROJECT_ID_COLUMN value).
+        sectors:   Comma-separated string of applicable sectors.
+        hits:      List of (category_name, reasoning) tuples for every
+                   child that returned is_climate_linked=1.
+        user_text: The raw project description that was classified.
     """
     if not hits:
         return
@@ -102,7 +101,7 @@ def log_climate_hit(row_id, primary_label, hits, user_text=""):
     lines = [
         "=" * 80,
         f"PROJECT ID     : {row_id}",
-        f"PRIMARY SECTOR : {primary_label}",
+        f"SECTORS        : {sectors}",
         f"TIMESTAMP      : {time.strftime('%Y-%m-%d %H:%M:%S')}",
         f"DESCRIPTION    : {user_text}",
         f"CLIMATE LINK HITS ({len(hits)} categor{'y' if len(hits) == 1 else 'ies'}):",
@@ -135,15 +134,6 @@ def load_system_message():
         exit(1)
 
 
-def load_examples():
-    """Loads the system message from a file."""
-    try:
-        with open(EXAMPLES_FILE, 'r') as f:
-            return f.read()
-    except FileNotFoundError as e:
-        logger.error(f"{EXAMPLES_FILE} not found. {e}")
-        logger.error("Please create this file and add your system prompt to it.")
-        exit(1)
 
 
 def validate_label(text, labels_to_check, default_value):
@@ -230,7 +220,7 @@ def parse_label_response(result_text, classification_dimensions):
     return results
 
 
-async def call_deepseek_api(client, semaphore, system_prompt, user_text, examples_text, retrieved_context, row_id):
+async def call_deepseek_api(client, semaphore, system_prompt, user_text, retrieved_context, row_id):
     """
     Sends a single, async API request with error handling and retries.
     """
@@ -240,7 +230,7 @@ async def call_deepseek_api(client, semaphore, system_prompt, user_text, example
             "## Detailed definitions of some possible indicators. They are NOT necessarily true and there might be others that fit better.\n"
             f"{retrieved_context}\n\n"
             "## PROJECT TO CLASSIFY\n"
-            f"{user_text}\n{examples_text}"
+            f"{user_text}"
         )
     else:
         user_content = (f"\n ## PROJECT TO CLASSIFY"
@@ -250,11 +240,11 @@ async def call_deepseek_api(client, semaphore, system_prompt, user_text, example
 
     if PROMPT_REPETITION:
         json_payload = {
-            "model": LLM_NAME, # Use the configurable LLM_NAME
+            "model": LLM_NAME,
             "messages": [
-                {"role": "system", "content": system_prompt + examples_text},
+                {"role": "system", "content": system_prompt},
                 {"role": "user", "content": user_content},
-                {"role": "system", "content": system_prompt + examples_text},
+                {"role": "system", "content": system_prompt},
                 {"role": "user", "content": user_content}
             ],
             "max_tokens": 1000,
@@ -266,9 +256,9 @@ async def call_deepseek_api(client, semaphore, system_prompt, user_text, example
         }
     else:
         json_payload = {
-            "model": LLM_NAME,  # Use the configurable LLM_NAME
+            "model": LLM_NAME,
             "messages": [
-                {"role": "system", "content": system_prompt + examples_text},
+                {"role": "system", "content": system_prompt},
                 {"role": "user", "content": user_content}
             ],
             "max_tokens": 1000,
@@ -308,75 +298,71 @@ async def call_deepseek_api(client, semaphore, system_prompt, user_text, example
         return {"ERROR": "ERROR_RETRIES_FAILED"}
 
 
-async def run_prompt_chain(client, semaphore, dim_config, user_text, row_id):
+async def run_prompt_chain(client, semaphore, dim_config, user_text, row_id, is_rerun=False):
     """
     Run a single prompt_chain for one row: call parent, then fan out children
     concurrently for every label that appears in the parent's output.
 
+    Args:
+        client: HTTP client for API calls
+        semaphore: Semaphore for rate limiting
+        dim_config: Configuration for this prompt chain dimension
+        user_text: The project text to classify
+        row_id: Project identifier
+        is_rerun: If True, this is a verification rerun (prevents recursive loops)
+
     Returns:
         Dict with:
-            - store_primary_as  -> the primary label string
-            - <child_key>       -> 0 or 1 for each child that was called
+            - <child_key>  -> 0 or 1 for each sector (1 if in labels list, 0 otherwise)
         Children whose key was NOT in the parent output default to 0.
     """
-    # --- load parent prompt texts (small files, cached by OS) ---
+    # --- load parent prompt ---
     with open(dim_config.parent.prompt_file, 'r') as f:
         parent_prompt = f.read()
-    with open(dim_config.parent.examples_file, 'r') as f:
-        parent_examples = f.read()
 
-    primary_key = dim_config.parent.output_fields['primary']
-    secondary_key = dim_config.parent.output_fields['secondary']
-    store_as = dim_config.parent.store_primary_as
+    output_field = dim_config.parent.output_field
 
     # --- 1. Call parent ---
     parent_raw = await call_deepseek_api(
-        client, semaphore, parent_prompt, user_text, parent_examples,
+        client, semaphore, parent_prompt, user_text,
         get_retrieved_context(user_text), row_id
     )
 
     # Handle empty text or total failure
     if parent_raw is None:
-        result = {store_as: "other"}
-        result.update({child_name: 0 for child_name in dim_config.children})
+        result = {child_name: 0 for child_name in dim_config.children}
         return result
     if isinstance(parent_raw, dict) and "ERROR" in parent_raw:
-        result = {store_as: "ERROR"}
-        result.update({child_name: "ERROR" for child_name in dim_config.children})
+        result = {child_name: "ERROR" for child_name in dim_config.children}
         return result
 
     # --- 2. Parse parent JSON ---
     parent_cot = ""
-    secondary_labels = []
+    labels = []
     try:
         parent_json = extract_json(parent_raw)
-        # if PROMPT_DEBUG:
-            # print(f"[DEBUG {row_id}] Parent JSON: {parent_json}")
-        primary_label = str(parent_json.get(primary_key, "other")).strip().lower()
-        secondary_raw = parent_json.get(secondary_key, [])
+        labels_raw = parent_json.get(output_field, [])
         # Handle both list and single string responses
-        if isinstance(secondary_raw, list):
-            secondary_labels = [str(s).strip().lower() for s in secondary_raw if s]
-        elif secondary_raw:
-            secondary_labels = [str(secondary_raw).strip().lower()]
+        if isinstance(labels_raw, list):
+            labels = [str(s).strip().lower() for s in labels_raw if s]
+        elif labels_raw:
+            labels = [str(labels_raw).strip().lower()]
         if PROMPT_DEBUG:
-            # print(f"[DEBUG {row_id}] Primary: {primary_label}, Secondaries: {secondary_labels}")
-            cot_raw = parent_json.get("cot", [])
-            parent_cot = " | ".join(cot_raw) if isinstance(cot_raw, list) else str(cot_raw)
+            cot_raw = parent_json.get("cot", "")
+            parent_cot = str(cot_raw)
     except (json.JSONDecodeError, KeyError, ValueError) as e:
         logger.warning(f"[{row_id}] Failed to parse parent response: {e}. Falling back to text match.")
-        primary_label = validate_label(parent_raw, list(dim_config.children.keys()), "other")
-        secondary_labels = []
+        labels = [validate_label(parent_raw, list(dim_config.children.keys()), "other")]
 
-    # Collect all labels the parent returned (primary + secondary), deduplicated
-    active_labels = list(dict.fromkeys([primary_label] + secondary_labels))
+    # Deduplicate labels
+    active_labels = list(dict.fromkeys(labels))
 
     # --- 3. Fan out children concurrently — only for labels that have a child config ---
     async def call_child(child_name, child_config):
         with open(child_config.prompt_file, 'r') as f:
             child_prompt = f.read()
         raw = await call_deepseek_api(
-            client, semaphore, child_prompt, user_text, "",
+            client, semaphore, child_prompt, user_text,
             get_retrieved_context(user_text), f"{row_id}:child:{child_name}"
         )
         if raw is None:
@@ -385,15 +371,12 @@ async def run_prompt_chain(client, semaphore, dim_config, user_text, row_id):
             return child_name, "ERROR", ""
         try:
             child_json = extract_json(raw)
-            #print(f"The child is: {child_json} \n")
             value = int(child_json.get(child_config.output_field, 0))
             reasoning = str(child_json.get("reasoning", "")).strip()
             return child_name, value, reasoning
         except (json.JSONDecodeError, KeyError, ValueError, TypeError) as e:
             logger.warning(f"[{row_id}:child:{child_name}] Failed to parse child response: {e}. Defaulting to 0.")
             return child_name, 0, ""
-
-
 
     child_tasks = [
         call_child(name, cfg)
@@ -410,30 +393,56 @@ async def run_prompt_chain(client, semaphore, dim_config, user_text, row_id):
         if value == 1
     ]
     if hits:
-        log_climate_hit(row_id, primary_label, hits, user_text)
+        log_climate_hit(row_id, ", ".join(active_labels), hits, user_text)
 
-    # --- 5. Assemble output ---
-    result = {store_as: primary_label}
-    # Default all children to 0; overwrite with actual results
+    # --- 5. Check if "other" sector is climate-linked and needs verification (only on first run) ---
+    if not is_rerun:
+        other_is_climate_linked = any(
+            child_name == "other" and value == 1
+            for child_name, value, _ in child_results
+        )
+
+        if other_is_climate_linked:
+            logger.info(f"[{row_id}] 'other' sector flagged as climate-linked. Running verification with entire prompt chain...")
+
+            # Prepend verification message to the project text
+            verification_prefix = (
+                "You identified this as climate linked-before. "
+                "Look at it again to verify it's really about climate resilience "
+                "and not just motivated by a conflict/security/economic concerns:\n\n"
+            )
+            modified_text = verification_prefix + user_text
+
+            # Rerun the entire prompt chain with is_rerun=True to prevent recursion
+            rerun_result = await run_prompt_chain(
+                client, semaphore, dim_config, modified_text, f"{row_id}:RERUN", is_rerun=True
+            )
+
+            logger.info(f"[{row_id}] Verification complete. Using rerun results.")
+            return rerun_result
+
+    # --- 6. Assemble output ---
+    # Set sector columns based on child results: 1 if child returned is_climate_linked=1, 0 otherwise
+    result = {}
     for child_name in dim_config.children:
-        result[child_name] = 0
+        result[child_name] = 0  # Default to 0
+
+    # Update with actual child results
     for child_name, value, reasoning in child_results:
         result[child_name] = value
 
     # Store reasoning fields only in prompt_debug mode
     if PROMPT_DEBUG:
-        result[f"{store_as}_cot"] = parent_cot
-        secondaries_str = " | ".join(secondary_labels) if secondary_labels else ""
-        result[f"{store_as}_secondaries"] = secondaries_str
+        result["_cot"] = parent_cot
+        result["_labels"] = " | ".join(active_labels) if active_labels else ""
         child_reasoning_map = {cn: r for cn, _, r in child_results}
         for child_name in dim_config.children:
             result[f"{child_name}_reasoning"] = child_reasoning_map.get(child_name, "")
 
-    #print(f"The result is {result} \n")
     return result
 
 
-async def process_batch_async(batch_df, system_prompt, examples_text, id_column, project_text,
+async def process_batch_async(batch_df, system_prompt, id_column, project_text,
                             max_requests_per_worker):
     """
     Processes one batch using concurrent async API calls.
@@ -458,7 +467,7 @@ async def process_batch_async(batch_df, system_prompt, examples_text, id_column,
         # --- plain label dimensions (single shared call) ---
         if label_dims:
             raw = await call_deepseek_api(
-                client, semaphore, system_prompt, user_text, examples_text,
+                client, semaphore, system_prompt, user_text,
                 get_retrieved_context(user_text), row_id
             )
             if raw is None:
@@ -486,13 +495,11 @@ async def process_batch_async(batch_df, system_prompt, examples_text, id_column,
         batch_df[dim_name] = [r.get(dim_name, dim_config.categories[0]) for r in results]
 
     for dim_name, dim_config in chain_dims.items():
-        store_as = dim_config.parent.store_primary_as
-        batch_df[store_as] = [r.get(store_as, "other") for r in results]
         for child_name in dim_config.children:
             batch_df[child_name] = [r.get(child_name, 0) for r in results]
         if PROMPT_DEBUG:
-            batch_df[f"{store_as}_cot"] = [r.get(f"{store_as}_cot", "") for r in results]
-            batch_df[f"{store_as}_secondaries"] = [r.get(f"{store_as}_secondaries", "") for r in results]
+            batch_df["_cot"] = [r.get("_cot", "") for r in results]
+            batch_df["_labels"] = [r.get("_labels", "") for r in results]
             for child_name in dim_config.children:
                 batch_df[f"{child_name}_reasoning"] = [r.get(f"{child_name}_reasoning", "") for r in results]
 
@@ -501,14 +508,14 @@ async def process_batch_async(batch_df, system_prompt, examples_text, id_column,
 
 
 def init_worker(classification_dimensions, input_file, output_dir, project_id_column, project_text,
-                batch_size, total_concurrent_requests, num_workers, system_message_file, examples_file, base_name,
+                batch_size, total_concurrent_requests, num_workers, system_message_file, base_name,
                 rag_enabled, vector_store_path, retrieval_top_k, embedding_model_name, llm_name, temperature,
                 prompt_debug):
     """
     Initializer function for Pool workers.
     """
     global CLASSIFICATION_DIMENSIONS, INPUT_FILE, OUTPUT_DIR, PROJECT_ID_COLUMN, PROJECT_TEXT
-    global BATCH_SIZE, TOTAL_CONCURRENT_REQUESTS, NUM_WORKERS, SYSTEM_MESSAGE_FILE, EXAMPLES_FILE, BASE_NAME
+    global BATCH_SIZE, TOTAL_CONCURRENT_REQUESTS, NUM_WORKERS, SYSTEM_MESSAGE_FILE, BASE_NAME
     global RAG_ENABLED, VECTOR_STORE_PATH, RETRIEVAL_TOP_K, EMBEDDING_MODEL_NAME, LLM_NAME, TEMPERATURE
     global PROMPT_DEBUG
 
@@ -521,7 +528,6 @@ def init_worker(classification_dimensions, input_file, output_dir, project_id_co
     TOTAL_CONCURRENT_REQUESTS = total_concurrent_requests
     NUM_WORKERS = num_workers
     SYSTEM_MESSAGE_FILE = system_message_file
-    EXAMPLES_FILE = examples_file
     BASE_NAME = base_name
     RAG_ENABLED = rag_enabled
     VECTOR_STORE_PATH = vector_store_path
@@ -538,9 +544,9 @@ def process_batch_wrapper(args_tuple):
     """
     Wrapper to unpack arguments for the 'map' function.
     """
-    batch_df, system_prompt, examples_text, id_column, project_text, max_requests_per_worker, worker_id = args_tuple
+    batch_df, system_prompt, id_column, project_text, max_requests_per_worker, worker_id = args_tuple
     return asyncio.run(
-        process_batch_async(batch_df, system_prompt, examples_text, id_column, project_text, max_requests_per_worker))
+        process_batch_async(batch_df, system_prompt, id_column, project_text, max_requests_per_worker))
 
 
 # --- Checkpointing & Batch Generation ---
@@ -567,7 +573,7 @@ def get_processed_ids(output_dir, id_column):
     return processed_ids
 
 
-def prepare_batch_generator(input_file, system_prompt, examples_text, batch_size, id_column, project_text,
+def prepare_batch_generator(input_file, system_prompt, batch_size, id_column, project_text,
                             processed_ids, max_requests_per_worker):
     """
     Generator that yields batches of data to be processed.
@@ -587,7 +593,7 @@ def prepare_batch_generator(input_file, system_prompt, examples_text, batch_size
         to_process_df = batch_df[~batch_df[id_column].isin(processed_ids)]
         if not to_process_df.empty:
             total_rows_yielded += len(to_process_df)
-            yield to_process_df, system_prompt, examples_text, id_column, project_text, max_requests_per_worker, i
+            yield to_process_df, system_prompt, id_column, project_text, max_requests_per_worker, i
 
     logger.info(f"Total *new* rows to process: {total_rows_yielded}")
     if total_rows_yielded == 0:
@@ -603,14 +609,13 @@ def main():
     os.makedirs(OUTPUT_DIR, exist_ok=True)
     processed_ids = get_processed_ids(OUTPUT_DIR, PROJECT_ID_COLUMN)
     system_prompt = load_system_message()
-    examples_text = load_examples()
 
     logger.info(f"Starting classification with {NUM_WORKERS} workers...")
     start_time = time.time()
 
     max_requests_per_worker = TOTAL_CONCURRENT_REQUESTS // max(1, NUM_WORKERS)
     batch_generator = prepare_batch_generator(
-        INPUT_FILE, system_prompt, examples_text, BATCH_SIZE, PROJECT_ID_COLUMN,
+        INPUT_FILE, system_prompt, BATCH_SIZE, PROJECT_ID_COLUMN,
         PROJECT_TEXT, processed_ids, max_requests_per_worker
     )
 
@@ -618,7 +623,7 @@ def main():
             processes=NUM_WORKERS,
             initializer=init_worker,
             initargs=(CLASSIFICATION_DIMENSIONS, INPUT_FILE, OUTPUT_DIR, PROJECT_ID_COLUMN, PROJECT_TEXT,
-                      BATCH_SIZE, TOTAL_CONCURRENT_REQUESTS, NUM_WORKERS, SYSTEM_MESSAGE_FILE, EXAMPLES_FILE, BASE_NAME,
+                      BATCH_SIZE, TOTAL_CONCURRENT_REQUESTS, NUM_WORKERS, SYSTEM_MESSAGE_FILE, BASE_NAME,
                       RAG_ENABLED, VECTOR_STORE_PATH, RETRIEVAL_TOP_K, EMBEDDING_MODEL_NAME, LLM_NAME, TEMPERATURE,
                       PROMPT_DEBUG)
     ) as pool:

@@ -11,12 +11,11 @@
 # Pipeline mode: 'process' or 'evaluate'
 # - 'process': Run end-to-end classification on a large dataset
 # - 'evaluate': Run classification AND evaluation on a hand-labeled test set
-mode: evaluate
+mode: prompt_debug
 
 # Input/Output Settings
-input_file: "data/interim/CRS-handclassified-testset.csv"
-prompt_file: "config_data/prompts/prompt_adaptation_vectors.md"
-examples_file: "config_data/prompts/examples_no_examples.md"
+input_file: "/Users/noahkim/Library/Mobile Documents/com~apple~CloudDocs/Documents/Studium/Master_Thesis/mt-repository/data/interim/validation/validation_stratified_annotation_3.csv"
+prompt_file: "config_data/prompts/prompt_ndgain_categories.md"
 
 
 # Output directory structure
@@ -41,22 +40,36 @@ text_column: "text"
 
 classification_dimensions:
   # --- Example: prompt_chain (parent → children) ---
-  # climate_adaptation:
-  #   type: prompt_chain
-  #   parent:
-  #     prompt_file: "config_data/prompts/prompt_ndgain_categories.md"
-  #     examples_file: "config_data/prompts/examples_no_examples.md"
-  #     output_fields:
-  #       primary: "primary_label"        # JSON key the parent returns for the primary label
-  #       secondary: "secondary_labels"   # JSON key for the list of secondary labels
-  #     store_primary_as: "primary_sector"  # output column name for the primary label
-  #   children:                            # each key = a label the parent may return
-  #     food:
-  #       prompt_file: "config_data/prompts/prompt_food.md"
-  #       output_field: "is_climate_linked"   # key to read from the child's JSON response
-  #     water:
-  #       prompt_file: "config_data/prompts/prompt_water.md"
-  #       output_field: "is_climate_linked"
+  climate_adaptation:
+    type: prompt_chain
+    parent:
+      prompt_file: "config_data/prompts/prompt_ndgain_categories.md"
+      output_field: "labels"  # JSON key the parent returns for the list of sectors
+    children:  # each key = a sector that may be returned
+      food:
+        prompt_file: "config_data/prompts/prompt_food.md"
+        output_field: "is_climate_linked"
+      water:
+        prompt_file: "config_data/prompts/prompt_water.md"
+        output_field: "is_climate_linked"
+      health:
+        prompt_file: "config_data/prompts/prompt_health.md"
+        output_field: "is_climate_linked"
+      ecosystem:
+        prompt_file: "config_data/prompts/prompt_ecosystem.md"
+        output_field: "is_climate_linked"
+      human_habitat:
+        prompt_file: "config_data/prompts/prompt_human_habitat.md"
+        output_field: "is_climate_linked"
+      infrastructure:
+        prompt_file: "config_data/prompts/prompt_infrastructure.md"
+        output_field: "is_climate_linked"
+      general:
+        prompt_file: "config_data/prompts/prompt_general.md"
+        output_field: "is_climate_linked"
+      other:
+        prompt_file: "config_data/prompts/prompt_other.md"
+        output_field: "is_climate_linked"
 
   # --- Example: plain label ---
   # emergency_type:
@@ -65,13 +78,6 @@ classification_dimensions:
   #     - natural_disaster
   #     - conflict
   #     - other
-
-  # Placeholder — replace with your actual dimensions
-  placeholder_label:
-    type: label
-    categories:
-      - category_a
-      - category_b
 
 # Data Filtering
 # Example: {"SectorCode": [720.0, 730.0], "Status": ["Cancelled"]}

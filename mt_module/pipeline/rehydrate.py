@@ -36,7 +36,7 @@ def get_output_columns():
     Get all output column names based on classification dimensions.
 
     In prompt_debug mode, also includes the cot column for each prompt_chain
-    parent and the reasoning column for each child.
+    and the reasoning column for each child.
 
     Returns:
         List of column names to read from the classified file.
@@ -47,12 +47,11 @@ def get_output_columns():
         if dim_config.type == 'label':
             output_columns.append(dim_name)
         elif dim_config.type == 'prompt_chain':
-            store_as = dim_config.parent.store_primary_as
-            output_columns.append(store_as)
+            # Only sector columns (no primary column)
             output_columns.extend(dim_config.children.keys())
             if PROMPT_DEBUG:
-                output_columns.append(f"{store_as}_cot")
-                output_columns.append(f"{store_as}_secondaries")
+                output_columns.append("_cot")
+                output_columns.append("_labels")
                 for child_name in dim_config.children:
                     output_columns.append(f"{child_name}_reasoning")
 
@@ -143,22 +142,14 @@ def rehydrate_data():
                             logger.warning(f"Label dimension '{dim_name}' not found in rehydrated data")
 
                     elif dim_config.type == 'prompt_chain':
-                        # primary label column defaults to "other"
-                        primary_col = dim_config.parent.store_primary_as
-                        if primary_col in rehydrated_df.columns:
-                            condition = combined_condition & rehydrated_df[primary_col].isnull()
-                            count_to_label = condition.sum()
-                            if count_to_label > 0:
-                                rehydrated_df.loc[condition, primary_col] = "other"
-                                logger.debug(f"Set default primary label 'other' for {count_to_label} rows in dimension '{dim_name}'")
-                                total_labeled += count_to_label
-
-                        # all child binary columns default to 0
+                        # all sector binary columns default to 0
                         for child_name in dim_config.children:
                             if child_name in rehydrated_df.columns:
                                 condition = combined_condition & rehydrated_df[child_name].isnull()
-                                if condition.sum() > 0:
+                                count_to_label = condition.sum()
+                                if count_to_label > 0:
                                     rehydrated_df.loc[condition, child_name] = 0
+                                    total_labeled += count_to_label
 
                 if total_labeled == 0:
                     logger.debug("No rows found matching filter criteria with null label dimensions")

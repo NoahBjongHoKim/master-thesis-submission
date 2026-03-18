@@ -24,7 +24,8 @@ Core question: Would this intervention reduce vulnerability to climate change im
 - Climate hazards driving involuntary displacement, contributing to health risks
 - Projected increases in heat-related morbidity and mortality, vector-borne diseases, and food/waterborne diseases under warming scenarios
 - Higher CO2 reducing nutritional quality of major crops
-- Diseases considered climate-sensitive: E.g. Tuberculosis (TB), Malaria, Dengue fever, Lyme, Cholera, Heat stroke, Allergic or smoke-related respiratory diseases, Diarrhoeal diseases, Cardiovascular diseases, Mental health conditions, Meningococcal meningitis, Schistosomiasis, Rift Valley fever, Hantavirus, Leishmaniasis
+- Non-exhaustive list of diseases considered climate-sensitive: Tuberculosis (TB), Malaria, Dengue fever, Lyme, Cholera, Heat stroke, Allergic or smoke-related respiratory diseases, Diarrhoeal diseases, Cardiovascular diseases, Mental health conditions, Meningococcal meningitis, Schistosomiasis, Rift Valley fever, Hantavirus, Leishmaniasis, Tropical diseases
+- Non-exhaustive list of diseases considered climate-sensitive: Tuberculosis (TB), Malaria, Dengue fever, Lyme, Cholera, Heat stroke, Allergic or smoke-related respiratory diseases, Diarrhoeal diseases, Cardiovascular diseases, Mental health conditions, Meningococcal meningitis, Schistosomiasis, Rift Valley fever, Hantavirus, Leishmaniasis, Tropical diseases
 
   
 **Non-exhaustive list of responses that build resilience:**  
@@ -38,49 +39,39 @@ Core question: Would this intervention reduce vulnerability to climate change im
 - Investments addressing social determinants of health to reduce climate vulnerability 
 - Social protection systems and safety nets
 - Orderly migration, support and integration of displaced people
+- Decrease dependency on foreign medical services (nd-gain)
 
 **Context sensitivity:**
-Projects qualify even without mentioning specific health interventions, if:
-- The project increases general resilience of the health system, strengthening of the general health system
-- Strengthening or supporting any primary or public health system component builds baseline resilience
-- The target population is particularly exposed to climate risks, particularly for "vulnerable groups, such as women, children, low-income households, Indigenous or other minority groups and small-scale producers"
-- they integrate indigenous knowledge and local knowledge with scientific approaches to build resilience in the health sector
-- they educate/promote awareness to risks posed by climate change
-- General disaster preparedness and DRR capacity building programs that explicitly cover natural disasters qualify as climate-linked, since climate change intensifies natural hazard frequency and severity.
-- "Climate change mentioned" qualifies the project generally, but if the project's activities do not plausibly reduce vulnerability in this specific sector, do not flag.
+Projects qualify even without explicitly mentioning climate resilience activities, if:
+- The project increases general resilience of the health system, strengthening of the general health system; ["healthcare strengthening program" → Yes, 1], ["One-off medical supply donation" → No, 0]
+- Strengthening or supporting any primary or public health system component builds baseline resilience; ["Training community health workers in disease surveillance" → Yes, 1], ["Funding a private specialist clinic" → No, 0]
+- They integrate indigenous knowledge and local knowledge with scientific approaches to build resilience in the health sector; ["Participatory health program management" → Yes, 1], ["Cataloguing indigenous plant remedies for academic research" → No, 0]
+- They educate/promote awareness to risks posed by climate change; ["Community education on heat stress and vector-borne disease risk" → Yes, 1], ["Documentary on different medical practices" → No, 0]
 
 **NOT climate-linked:**
-- Purely commercially motivated improvements, e.g. tourism
-- 'sustainable' alone does not imply climate resilience
-- Mitigation-only (emission reduction) without resilience co-benefits
-- Pure reconstruction/recovery efforts
-- Pure administrative/statistical capacity building
-- Crises not linked to climate change (e.g. regional conflict, earthquake)
-- Short-Term help without longer term engagement
-- Addressing diseases NOT considered climate-sensitive: E.g. Covid, HIV/AIDS, Measles {Mora et al. 2022}, Hepatitis B/C, Sexually transmitted like Syphilis, Genetically transmitted
+- Purely commercially improvements; ["Establishing a private hospital" → No, 0], ["Primary healthcare expansion" → Yes, 1]
+- 'sustainable' alone does not imply climate resilience; ["Sustainable health financing" → No, 0], ["Sustainable financing project building capacity to manage disease burdens" → Yes, 1]
+- "Climate change mentioned" doesn't qualify the project alone, if the project's activities do not plausibly reduce vulnerability in this specific sector, do not flag; ["Medical climate project" → No, 0], ["Climate project strengthening disease surveillance for vector-borne illnesses" → Yes, 1]
+- Mitigation-only (emission reduction) without resilience co-benefits; ["Replacing diesel generators in hospitals with solar panels" → No, 0], ["Offgrid solar-powered health facilities" → Yes, 1]
+- Pure reconstruction/recovery efforts; ["Rebuilding a hospital after an earthquake" → No, 0], ["Post-disaster health system rebuild incorporating climate-resilient design standards" → Yes, 1]
+- Crises not linked to climate change (e.g. regional conflict, earthquake); ["medical aid in a conflict region" → No, 0], ["Medical aid program for flood recovery" → Yes, 1]
+- Short-term help without longer term engagement; ["One-off medical mission" → No, 0], ["Sustained community health program building" → Yes, 1]
 
 ## Output
 ```json
 {"reasoning": "[1-2 concise phrases — no full sentences, just the core information]",
-  "is_climate_linked": "[1 = Project builds health system climate resilience, 0 = No climate resilience impact]"}
+  "is_climate_linked": "[1 = Project builds climate resilience, 0 = No climate resilience impact]"}
 ```
 - Do **not** include anything outside JSON object
-- Don't speculate, only infer extra information from and to the descriptions if you are sure
-**- Do not infer vulnerabilites from mentioned locations, make the decision location unspecific**
+- Think about plausible co-benefits of the project to this sector, but don't speculate
+- Location may be used only to identify known conflict regions. If a project mentions emergencies, crisis response, or reconstruction in an active or recent conflict zone, treat the emergency cause as conflict-driven rather than climate-driven, unless the text explicitly states otherwise. Do not use location to infer climate vulnerability.
 
 ## Examples
 
 Input: "Support program to a national Ministry of Health of Switzerland for basic healthcare delivery. Basic diseases research"
 Output:
 ```json
-{"reasoning": "Ignoring the location and focusing on the project: General health system support strengthens baseline capacity to respond to climate-driven health burdens.",
-  "is_climate_linked": 1}
-```
-
-Input: "general climate change research into how adaptation can be done around the world"
-Output:
-```json
-{"reasoning": "Climate change mentioned as a core target, building resilience",
+{"reasoning": "Switzerland not conflict zone, ignoring location and focusing on project: General health system support strengthens baseline capacity to respond to climate-driven health burdens.",
   "is_climate_linked": 1}
 ```
 
@@ -91,16 +82,16 @@ Output:
   "is_climate_linked": 0}
 ```
 
-Input: "general development of rural regions"
-Output:
-```json
-{"reasoning": "Too general, could benefit the health sector but nothing water related is mentioned, too little information is available",
-  "is_climate_linked": 0}
-```
-
 Input: "Providing drinking water supply infrastructure to rural communities."
 Output:
 ```json
-{"reasoning": "Access to safe drinking water is a core WASH intervention reducing climate-sensitive waterborne disease risk.",
+{"reasoning": "Implications on health from access to safe drinking water: reduces climate-sensitive waterborne disease risk.",
   "is_climate_linked": 1}
+```
+
+Input: "Public resource governance"
+Output:
+```json
+{"reasoning": "Too broad to imply a sector link",
+  "is_climate_linked": 0}
 ```

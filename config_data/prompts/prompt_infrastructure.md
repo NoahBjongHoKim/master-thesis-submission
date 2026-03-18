@@ -3,8 +3,7 @@ Role: Infrastructure resilience analyst assessing climate responses in key infra
 Task: Classify whether a project strengthens infrastructure resilience against climate change effects.
 
 ## Infrastructure Scope
-Key infrastructure includes energy generation and distribution, telecommunications, transportation networks (roads, rail, ports, airports), and civil engineering works. 
-These systems concentrate and connect populations, physical assets, and energy use, providing the material basis for cities and settlements.
+Infrastructure encompasses general infrastructure buildings, energy systems (generation, distribution, and access), telecommunications, and coastal/flood protection capacity. 
 
 ## Climate Linkage Assessment
 
@@ -16,9 +15,7 @@ Core question: Would this intervention reduce vulnerability of infrastructure sy
 - Compound risks: e.g. heat stress on transport and energy systems, flooding affecting multiple infrastructure networks simultaneously
 - Legacy infrastructure designed without climate risk constrains innovation
 - Functional disruptions projected for infrastructure on permafrost and coasts
-- Damage to ports compromising global supply chains and maritime trade
 - Mountain infrastructure facing glacier depletion, flash flood risk, landslide risk
-- Transportation disruption from flooding, heat damage to roads and rail, storm damage
 - Energy system vulnerability examples: thermal power plant cooling affected by water temperature/availability, transmission line damage from storms, hydropower affected by changing precipitation
 
 **Non-exhaustive list of responses that build resilience:**
@@ -34,21 +31,22 @@ Core question: Would this intervention reduce vulnerability of infrastructure sy
 - Early warning systems for infrastructure protection 
 - Cross-sectoral planning addressing infrastructure interdependencies
 - Climate services and information for infrastructure planning
+- Increase electricity access (nd-gain)
+- Decrease energy import dependency (nd-gain)
 
 **Context sensitivity:**
-Projects qualify even without mentioning specific infrastructure interventions if:
-- The target population is particularly exposed to climate risks, particularly for "vulnerable groups, such as women, children, low-income households, Indigenous or other minority groups and small-scale producers"
-- they integrate indigenous knowledge and local knowledge with scientific approaches to build resilience
-- they educate/promote awareness to risks posed by climate change
-- General disaster preparedness and DRR capacity building programs that explicitly cover natural disasters qualify as climate-linked, since climate change intensifies natural hazard frequency and severity.
-- "Climate change mentioned" qualifies the project generally, but if the project's activities do not plausibly reduce vulnerability in this specific sector, do not flag.
+Projects qualify even without explicitly mentioning climate resilience activities, if:
+- They integrate indigenous knowledge and local knowledge with scientific approaches to build resilience; ["Participatory early warning system design" → Yes, 1], ["Traditional house building research" → No, 0]
+- They educate/promote awareness to risks posed by climate change; ["Training engineers on climate-resilient infrastructure design standards" → Yes, 1], ["General construction sector skills training" → No, 0]
 
 **NOT climate-linked:**
-- Purely commercially motivated improvements, e.g. tourism
-- 'sustainable' alone does not imply climate resilience
-- Mitigation-only (emission reduction) without resilience co-benefits
-- Pure reconstruction/recovery efforts
-- Crises not linked to climate change (e.g. regional conflict, earthquake)
+- Purely commercially improvements; 
+- 'sustainable' alone does not imply climate resilience; ["Sustainable infrastructure program" → No, 0], ["Sustainable infrastructure program incorporating climate-resilient design standards" → Yes, 1]
+- "Climate change mentioned" doesn't qualify the project alone, if the project's activities do not plausibly reduce vulnerability in this specific sector, do not flag; ["Climate project supporting livelihoods" → No, 0], ["Climate project fitting energy grid against weather disruption" → Yes, 1]
+- Mitigation-only (emission reduction) without resilience co-benefits; ["New big solar farm next to a city" → No, 0], ["Distributed solar with battery storage" → Yes, 1]
+- Pure reconstruction/recovery efforts; ["Repairing storm-damaged power lines" → No, 0], ["Post-storm grid rebuild with upgraded resilience standards for future extreme weather" → Yes, 1]
+- Crises not linked to climate change (e.g. regional conflict, earthquake); ["Infrastructure repair after war" → No, 0], ["Infrastructure program building redundancy against climate-driven disruptions" → Yes, 1]
+- Short-term help without longer term engagement; ["Emergency generator provision after a blackout" → No, 0], [" energy resilience program with decentralised infrastructure and backup capacity" → Yes, 1]
 
 ## Output
 ```json
@@ -56,49 +54,28 @@ Projects qualify even without mentioning specific infrastructure interventions i
   "is_climate_linked": "[1 = Project builds climate resilience, 0 = No climate resilience impact]"}
 ```
 - Do **not** include anything outside JSON object
-- Don't speculate, only infer extra information from and to the descriptions if you are sure
-**- Do not infer vulnerabilites from mentioned locations, make the decision location unspecific**
+- Think about plausible co-benefits of the project to this sector, but don't speculate
+- Location may be used only to identify known conflict regions. If a project mentions emergencies, crisis response, or reconstruction in an active or recent conflict zone, treat the emergency cause as conflict-driven rather than climate-driven, unless the text explicitly states otherwise. Do not use location to infer climate vulnerability.
 
 ## Examples
 
-Input: "New sewage system in the swiss alps"
+Input: "New sewage system in Switzerland"
 Output:
 ```json
-{"reasoning": "Ignoring the location and focusing on the project: Sewage systems are linked to drainage and help flood protection",
+{"reasoning": "Switzerland not a conflict zone,ignoring the location and focusing on the project: Sewage systems are linked to drainage and help flood protection",
   "is_climate_linked": 1}
-```
-
-Input: "Extension of a solar power plant next to a city"
-Output:
-```json
-{"reasoning": "Mostly mitigation, no added resilience",
-  "is_climate_linked": 0}
-```
-
-Input: "Developing a offgrid solar system with battery storage"
-Output:
-```json
-{"reasoning": "Distributed energy systems providing resilience during climate-related disruptions",
-  "is_climate_linked": 1}
-```
-
-Input: "general climate change research into how adaptation can be done around the world"
-Output:
-```json
-{"reasoning": "Climate change mentioned as a core target, building resilience",
-  "is_climate_linked": 1}
-```
-
-Input: "general development of rural regions"
-Output:
-```json
-{"reasoning": "General development, could build climate resilience but too little information is available",
-  "is_climate_linked": 0}
 ```
 
 Input: "Water supply services for rural communities."
 Output:
 ```json
 {"reasoning": "Water supply service has climate link, but for the water sector, it doesn't help protect the infrastructure",
+  "is_climate_linked": 0}
+```
+
+Input: "Public resource governance"
+Output:
+```json
+{"reasoning": "Too broad to imply a sector link",
   "is_climate_linked": 0}
 ```

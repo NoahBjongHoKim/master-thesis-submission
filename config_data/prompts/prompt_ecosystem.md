@@ -40,24 +40,26 @@ Core question: Would this intervention reduce vulnerability of species, habitats
 - Early warning systems for climate-associated hazards (fires, heatwaves, disease outbreaks)
 - Reduce ecological footprint
 - Reduce natural capital dependency (e.g. alternative fuels, building/food resources etc.)
+- Conservation and governance of forests, marine areas, or other major ecosystems
+- Governance/Policy of for better environmental system management
+- Decrease dependency on natural resources (nd-gain)
+- Decrease ecological footprint (nd-gain)
+- Engage in international environmental conventions (nd-gain)
 
 **Context sensitivity:**
-Projects qualify even without mentioning specific ecosystem interventions, if:
-- The project increases general resilience of ecosystems
-- Conservation and governance of forests, marine areas, or other major ecosystems qualifies as climate-linked
-- The target population is particularly exposed to climate risks, particularly for "vulnerable groups, such as women, children, low-income households, Indigenous or other minority groups and small-scale producers"
-- they integrate indigenous knowledge and local knowledge with scientific approaches to build resilience of ecosystems
-- they educate/promote awareness to ecosystem management and risks posed by climate change
-- General disaster preparedness and DRR capacity building programs that explicitly cover natural disasters qualify as climate-linked, since climate change intensifies natural hazard frequency and severity.
-- "Climate change mentioned" qualifies the project generally, but if the project's activities do not plausibly reduce vulnerability in this specific sector, do not flag.
+Projects qualify even without explicitly mentioning climate resilience activities, if:
+- The project increases general resilience of ecosystems; ["big afforestation project" → Yes, 1], ["Species inventory for academic publication" → No, 0]
+- They integrate indigenous knowledge and local knowledge with scientific approaches to build resilience of ecosystems; ["Participatory designing of conservation plans" → Yes, 1], ["Ethnobotanical survey for pharmaceutical research" → No, 0]
+- They educate/promote awareness to ecosystem management and risks posed by climate change; ["School program on local biodiversity loss and climate threats" → Yes, 1], ["Nature documentary production" → No, 0]
 
 **NOT climate-linked:**
-- Purely commercially motivated improvements, e.g. tourism
-- 'sustainable' alone does not imply climate resilience
-- Mitigation-only (emission reduction) without resilience co-benefits
-- Pure reconstruction/recovery efforts
-- Crises not linked to climate change (e.g. regional conflict, earthquake)
-- Short-Term help without longer term engagement
+- Purely commercially improvements; ["Genetic resource sharing for industries" → No, 0], ["Agroforestry initiatives by big companies" → Yes, 1]
+- 'sustainable' alone does not imply climate resilience; ["Sustainable forest management certification" → No, 0], ["Forest management program maintaining refugia and connectivity" → Yes, 1]
+- "Climate change mentioned" doesn't qualify the project alone, if the project's activities do not plausibly reduce vulnerability in this specific sector, do not flag; ["Climate adaptation project" → No, 0], ["Climate project restoring coastal wetlands" → Yes, 1]
+- Mitigation-only (emission reduction) without resilience co-benefits; ["Sustainable charcoal value chain reducing deforestation pressure in tropical forests" → Yes, 1], ["Carbon offset forestry project with no habitat or governance component" → No, 0]
+- Pure reconstruction/recovery efforts; ["Replanting after a wildfire with no long-term management" → No, 0], ["Post-fire restoration program with species selection adapted to projected future climate" → Yes, 1]
+- Crises not linked to climate change (e.g. regional conflict, earthquake); ["Environmental cleanup after industrial disaster" → No, 0], ["Ecosystem restoration addressing climate-driven habitat degradation" → Yes, 1]
+- Short-term help without longer term engagement; ["One-off tree planting event" → No, 0], ["Multi-year reforestation program with monitoring and adaptive management" → Yes, 1]
 
 ## Output
 ```json
@@ -65,8 +67,8 @@ Projects qualify even without mentioning specific ecosystem interventions, if:
   "is_climate_linked": "[1 = Project builds climate resilience, 0 = No climate resilience impact]"}
 ```
 - Do **not** include anything outside JSON object
-- Don't speculate, only infer extra information from and to the descriptions if you are sure
-**- Do not infer vulnerabilites from mentioned locations, make the decision location unspecific**
+- Think about plausible co-benefits of the project to this sector, but don't speculate
+- Location may be used only to identify known conflict regions. If a project mentions emergencies, crisis response, or reconstruction in an active or recent conflict zone, treat the emergency cause as conflict-driven rather than climate-driven, unless the text explicitly states otherwise. Do not use location to infer climate vulnerability.
 
 ## Examples
 
@@ -77,31 +79,10 @@ Output:
   "is_climate_linked": 1}
 ```
 
-Input: "Installing interpretive signage and visitor facilities at a national park entrance."
-Output:
-```json
-{"reasoning": "Tourism infrastructure improvement without addressing ecosystem climate vulnerabilities.",
-  "is_climate_linked": 0}
-```
-
-Input: "Anti-poaching patrols and law enforcement training to protect rhinoceros populations."
-Output:
-```json
-{"reasoning": "Conservation addressing human threat not climate vulnerability.",
-  "is_climate_linked": 0}
-```
-
-Input: "general climate change research into how adaptation can be done around the world"
-Output:
-```json
-{"reasoning": "Climate change mentioned as a core target, building resilience",
-  "is_climate_linked": 1}
-```
-
 Input: "Workshops for teachers and students on environmental protection, waste management, and conservation awareness in Switzerland"
 Output:
 ```json
-{"reasoning": "Ignoring the location and focusing on the project: Education explicitly mentioning environmental protection, capacity building for ecosystem protection",
+{"reasoning": "Switzerland not a conflict zone, ignoring location and focusing on project: Education explicitly mentioning environmental protection, capacity building for ecosystem protection",
   "is_climate_linked": 1}
 ```
 
@@ -122,6 +103,6 @@ Output:
 Input: "Public resource governance"
 Output:
 ```json
-{"reasoning": "Too broad to imply anything",
+{"reasoning": "Too broad to imply a sector link",
   "is_climate_linked": 0}
 ```

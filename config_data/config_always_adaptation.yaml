@@ -16,7 +16,6 @@ mode: process
 # Input/Output Settings
 input_file: "data/interim/CRS-adaptation-testset.csv"
 prompt_file: "config_data/prompts/prompt_always_adaptation.md"
-examples_file: "config_data/prompts/examples_no_examples.md"
 
 
 # Output directory structure
@@ -45,17 +44,16 @@ classification_dimensions:
   #   type: prompt_chain
   #   parent:
   #     prompt_file: "config_data/prompts/prompt_ndgain_categories.md"
-  #     examples_file: "config_data/prompts/examples_no_examples.md"
-  #     output_fields:
-  #       primary: "primary_label"        # JSON key the parent returns for the primary label
-  #       secondary: "secondary_labels"   # JSON key for the list of secondary labels
-  #     store_primary_as: "primary_sector"  # output column name for the primary label
-  #   children:                            # each key = a label the parent may return
+  #     output_field: "labels"  # JSON key the parent returns for the list of sectors
+  #   children:  # each key = a sector that may be returned
   #     food:
   #       prompt_file: "config_data/prompts/prompt_food.md"
-  #       output_field: "is_climate_linked"   # key to read from the child's JSON response
+  #       output_field: "is_climate_linked"
   #     water:
   #       prompt_file: "config_data/prompts/prompt_water.md"
+  #       output_field: "is_climate_linked"
+  #     general:
+  #       prompt_file: "config_data/prompts/prompt_general.md"
   #       output_field: "is_climate_linked"
 
   # --- Example: plain label ---
