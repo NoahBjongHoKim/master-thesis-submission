@@ -139,7 +139,7 @@ class PipelineConfig(BaseModel):
     # Input/Output Settings
     input_file: str = Field(
         ...,
-        description="Path to the input file (.csv or .parquet). Ignored when time_series=True"
+        description="Path to the input file (.csv or .parquet) in normal mode. In time_series mode, this should be the directory containing the files."
     )
 
     prompt_file: str = Field(
@@ -270,9 +270,11 @@ class PipelineConfig(BaseModel):
 
     @field_validator('input_file')
     @classmethod
-    def validate_file_extension(cls, v: str) -> str:
-        """Validate that input file has correct extension."""
-        if v:
+    def validate_file_extension(cls, v: str, info) -> str:
+        """Validate that input file has correct extension (skipped in time_series mode)."""
+        # Skip extension validation in time_series mode since input_file should be a directory
+        # The actual validation happens in validate_time_series_settings
+        if v and info.data.get('time_series') is not True:
             ext = Path(v).suffix.lower()
             if ext not in ['.csv', '.parquet']:
                 raise ValueError(f"Input file must be .csv or .parquet, got {ext}")

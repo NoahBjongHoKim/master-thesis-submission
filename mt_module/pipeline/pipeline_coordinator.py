@@ -33,13 +33,16 @@ def run_time_series_pipeline(config: PipelineConfig):
     logger.info(f"Input directory: {config.input_file}")
     logger.info(f"File prefix: {config.input_prefix}")
 
-    # Find all files matching the prefix
+    # Find all files matching the prefix (both CSV and Parquet)
     input_dir = Path(config.input_file)
-    pattern = f"{config.input_prefix}*.parquet"
-    files_to_process = sorted(input_dir.glob(pattern))
+
+    # Try both extensions
+    parquet_files = list(input_dir.glob(f"{config.input_prefix}*.parquet"))
+    csv_files = list(input_dir.glob(f"{config.input_prefix}*.csv"))
+    files_to_process = sorted(parquet_files + csv_files, reverse=True)
 
     if not files_to_process:
-        logger.error(f"No files found matching pattern '{pattern}' in {input_dir}")
+        logger.error(f"No files found matching pattern '{config.input_prefix}*.[csv|parquet]' in {input_dir}")
         sys.exit(1)
 
     logger.info(f"Found {len(files_to_process)} files to process:")
@@ -63,8 +66,8 @@ def run_time_series_pipeline(config: PipelineConfig):
         try:
             # Create a modified config for this specific file
             file_config = config.model_copy(deep=True)
+            file_config.time_series = False  # Disable time_series first (before setting input_file to avoid validation error)
             file_config.input_file = str(file_path)
-            file_config.time_series = False  # Disable time_series for individual file processing
 
             # Run the single file pipeline
             rehydrated_file = run_single_file_pipeline(file_config, return_output_path=True)

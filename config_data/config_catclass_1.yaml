@@ -14,7 +14,8 @@
 mode: process
 
 # Input/Output Settings
-input_file: "data/interim/CRS-adaptation-testset-other-1.csv"
+# In time_series mode, input_file should point to the directory containing the files
+input_file: "/Users/noahkim/Library/Mobile Documents/com~apple~CloudDocs/Documents/Studium/Master_Thesis/mt-repository/data/interim/adaptation_timeseries/CRS_ADAPTATION_year_2023.parquet"
 prompt_file: "config_data/prompts/prompt_ndgain_categories.md"
 
 
@@ -29,6 +30,10 @@ num_workers: 7
 temperature : 0.1
 llm_name: "deepseek-chat"
 prompt_repetition: false
+
+time_series: false
+input_prefix: "CRS-adaptation-"
+processed_dir: "/Users/noahkim/Library/Mobile Documents/com~apple~CloudDocs/Documents/Studium/Master_Thesis/mt-repository/data/processed/adaptation_timeseries"
 
 # Text Processing Settings
 text_hash_id: "text_hash"

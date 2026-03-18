@@ -33,11 +33,12 @@ PROMPT_MAP = {
     "food": "config_data/prompts/prompt_food.md",
     "health": "config_data/prompts/prompt_health.md",
     "water": "config_data/prompts/prompt_water.md",
-    "ecosystem": "config_data/prompts/prompt_ecosystem.md",
-    "human_habitat": "config_data/prompts/prompt_human_habitat.md",
-    "infrastructure": "config_data/prompts/prompt_infrastructure.md",
+    "eco": "config_data/prompts/prompt_ecosystem.md",
+    "hum": "config_data/prompts/prompt_human_habitat.md",
+    "inf": "config_data/prompts/prompt_infrastructure.md",
     "other": "config_data/prompts/prompt_other.md",
-    "categories": "config_data/prompts/prompt_ndgain_categories.md",
+    "gen": "config_data/prompts/prompt_general.md",
+    "cat": "config_data/prompts/prompt_ndgain_categories.md",
 }
 
 

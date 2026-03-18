@@ -403,8 +403,6 @@ async def run_prompt_chain(client, semaphore, dim_config, user_text, row_id, is_
         )
 
         if other_is_climate_linked:
-            logger.info(f"[{row_id}] 'other' sector flagged as climate-linked. Running verification with entire prompt chain...")
-
             # Prepend verification message to the project text
             verification_prefix = (
                 "You identified this as climate linked-before. "
