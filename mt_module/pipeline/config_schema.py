@@ -219,33 +219,6 @@ class PipelineConfig(BaseModel):
         description="Columns to include in classification"
     )
 
-    # RAG Settings
-    rag_enabled: bool = Field(
-        default=False,
-        description="Enable or disable Retrieval-Augmented Generation (RAG)."
-    )
-
-    pdf_documents_path: Optional[str] = Field(
-        default=None,
-        description="Path to the directory containing PDF documents for RAG."
-    )
-
-    vector_store_path: Optional[str] = Field(
-        default=None,
-        description="Path to save or load the FAISS vector store."
-    )
-
-    retrieval_top_k: int = Field(
-        default=4,
-        gt=0,
-        description="Number of documents to retrieve from the vector store for context."
-    )
-    
-    embedding_model_name: str = Field(
-        default="all-MiniLM-L6-v2",
-        description="The Hugging Face model to use for embeddings."
-    )
-
     # Cleanup Settings
     cleanup_intermediate_files: bool = Field(
         default=True,
@@ -292,16 +265,6 @@ class PipelineConfig(BaseModel):
                         raise ValueError(
                             f"Dimension '{dim_name}': children.{child_name}.prompt_file does not exist: {child.prompt_file}"
                         )
-        return self
-
-    @model_validator(mode='after')
-    def validate_rag_settings(self):
-        """Validate RAG settings if RAG is enabled."""
-        if self.rag_enabled:
-            if not self.pdf_documents_path:
-                raise ValueError("`pdf_documents_path` must be set when RAG is enabled.")
-            if not self.vector_store_path:
-                raise ValueError("`vector_store_path` must be set when RAG is enabled.")
         return self
 
     @model_validator(mode='after')

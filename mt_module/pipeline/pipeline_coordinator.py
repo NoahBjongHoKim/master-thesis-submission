@@ -189,13 +189,6 @@ def run_single_file_pipeline(config: PipelineConfig, return_output_path: bool = 
         classifier.PROMPT_DEBUG = config.mode == 'prompt_debug'
         # Note: TEMPERATURE and PROMPT_DEBUG are also forwarded to workers via init_worker's initargs in classifier.main()
 
-
-        # RAG specific config
-        classifier.RAG_ENABLED = config.rag_enabled
-        classifier.VECTOR_STORE_PATH = config.vector_store_path
-        classifier.RETRIEVAL_TOP_K = config.retrieval_top_k
-        classifier.EMBEDDING_MODEL_NAME = config.embedding_model_name
-
         classifier.main()
 
         logger.info("--- STEP 3: Merging Batches ---")

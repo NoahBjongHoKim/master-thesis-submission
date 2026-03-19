@@ -82,8 +82,3 @@ classify_cols: []
 # Cleanup Settings
 cleanup_intermediate_files: true
 
-# RAG Settings
-rag_enabled: false
-pdf_documents_path: /Users/noahkim/Library/Mobile Documents/com~apple~CloudDocs/Documents/Studium/Master_Thesis/mt-repository/data/external/rag_pdfs
-vector_store_path: /Users/noahkim/Library/Mobile Documents/com~apple~CloudDocs/Documents/Studium/Master_Thesis/mt-repository/data/interim/vector_store
-retrieval_top_k: 4

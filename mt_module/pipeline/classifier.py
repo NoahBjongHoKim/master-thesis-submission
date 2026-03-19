@@ -11,10 +11,6 @@ from pathlib import Path
 
 from loguru import logger
 
-from langchain_community.vectorstores import FAISS
-from langchain_huggingface import HuggingFaceEmbeddings
-from sqlalchemy.testing.suite import TempTableElementsTest
-
 from mt_module.pipeline import merge
 from mt_module.config import LOGS_DIR
 
@@ -36,45 +32,7 @@ BATCH_SIZE = 10000
 NUM_WORKERS = 6
 TOTAL_CONCURRENT_REQUESTS = 100
 PROMPT_DEBUG = False  # When True, cot and per-child reasoning are stored as columns
-
-# --- RAG Configuration ---
-RAG_ENABLED = False
-VECTOR_STORE_PATH = ""
-RETRIEVAL_TOP_K = 4
-EMBEDDING_MODEL_NAME = "all-MiniLM-L6-v2"
-vector_store = None
 TEMPERATURE = 0.1
-
-
-# --- RAG Functions ---
-def load_vector_store():
-    """Loads the FAISS vector store into the global variable."""
-    global vector_store
-    if RAG_ENABLED and VECTOR_STORE_PATH and Path(VECTOR_STORE_PATH).exists():
-        logger.debug(f"Loading vector store from {VECTOR_STORE_PATH}...")
-        try:
-            embeddings = HuggingFaceEmbeddings(model_name=EMBEDDING_MODEL_NAME)
-            vector_store = FAISS.load_local(VECTOR_STORE_PATH, embeddings, allow_dangerous_deserialization=True)
-            logger.debug("Vector store loaded successfully.")
-        except Exception as e:
-            logger.error(f"Failed to load vector store: {e}")
-            vector_store = None
-    else:
-        logger.debug("RAG is disabled or vector store path is not set.")
-
-
-def get_retrieved_context(query: str) -> str:
-    """Retrieves context from the vector store for a given query."""
-    if not RAG_ENABLED or not vector_store or not query:
-        return ""
-
-    try:
-        docs = vector_store.similarity_search(query, k=RETRIEVAL_TOP_K)
-        context = "\n\n".join([doc.page_content for doc in docs])
-        return context
-    except Exception as e:
-        logger.warning(f"Failed to retrieve context for query: {e}")
-        return ""
 
 
 # --- Climate Hit Logging ---
@@ -220,23 +178,14 @@ def parse_label_response(result_text, classification_dimensions):
     return results
 
 
-async def call_deepseek_api(client, semaphore, system_prompt, user_text, retrieved_context, row_id):
+async def call_deepseek_api(client, semaphore, system_prompt, user_text, row_id):
     """
     Sends a single, async API request with error handling and retries.
     """
-    user_content = ""
-    if RAG_ENABLED and retrieved_context:
-        user_content = (
-            "## Detailed definitions of some possible indicators. They are NOT necessarily true and there might be others that fit better.\n"
-            f"{retrieved_context}\n\n"
-            "## PROJECT TO CLASSIFY\n"
-            f"{user_text}"
-        )
-    else:
-        user_content = (f"\n ## PROJECT TO CLASSIFY"
-                        f"\n INPUT:"
-                        f"\n{user_text}"
-                        f"\n OUTPUT:")
+    user_content = (f"\n ## PROJECT TO CLASSIFY"
+                    f"\n INPUT:"
+                    f"\n{user_text}"
+                    f"\n OUTPUT:")
 
     if PROMPT_REPETITION:
         json_payload = {
@@ -324,8 +273,7 @@ async def run_prompt_chain(client, semaphore, dim_config, user_text, row_id):
 
     # --- 1. Call parent ---
     parent_raw = await call_deepseek_api(
-        client, semaphore, parent_prompt, user_text,
-        get_retrieved_context(user_text), row_id
+        client, semaphore, parent_prompt, user_text, row_id
     )
 
     # Handle empty text or total failure
@@ -362,8 +310,7 @@ async def run_prompt_chain(client, semaphore, dim_config, user_text, row_id):
         with open(child_config.prompt_file, 'r') as f:
             child_prompt = f.read()
         raw = await call_deepseek_api(
-            client, semaphore, child_prompt, user_text,
-            get_retrieved_context(user_text), f"{row_id}:child:{child_name}"
+            client, semaphore, child_prompt, user_text, f"{row_id}:child:{child_name}"
         )
         if raw is None:
             return child_name, 0, ""
@@ -441,8 +388,7 @@ async def process_batch_async(batch_df, system_prompt, id_column, project_text,
         # --- plain label dimensions (single shared call) ---
         if label_dims:
             raw = await call_deepseek_api(
-                client, semaphore, system_prompt, user_text,
-                get_retrieved_context(user_text), row_id
+                client, semaphore, system_prompt, user_text, row_id
             )
             if raw is None:
                 for dim_name, dim_config in label_dims.items():
@@ -483,15 +429,13 @@ async def process_batch_async(batch_df, system_prompt, id_column, project_text,
 
 def init_worker(classification_dimensions, input_file, output_dir, project_id_column, project_text,
                 batch_size, total_concurrent_requests, num_workers, system_message_file, base_name,
-                rag_enabled, vector_store_path, retrieval_top_k, embedding_model_name, llm_name, temperature,
-                prompt_debug):
+                llm_name, temperature, prompt_debug):
     """
     Initializer function for Pool workers.
     """
     global CLASSIFICATION_DIMENSIONS, INPUT_FILE, OUTPUT_DIR, PROJECT_ID_COLUMN, PROJECT_TEXT
     global BATCH_SIZE, TOTAL_CONCURRENT_REQUESTS, NUM_WORKERS, SYSTEM_MESSAGE_FILE, BASE_NAME
-    global RAG_ENABLED, VECTOR_STORE_PATH, RETRIEVAL_TOP_K, EMBEDDING_MODEL_NAME, LLM_NAME, TEMPERATURE
-    global PROMPT_DEBUG
+    global LLM_NAME, TEMPERATURE, PROMPT_DEBUG
 
     CLASSIFICATION_DIMENSIONS = classification_dimensions
     INPUT_FILE = input_file
@@ -503,15 +447,9 @@ def init_worker(classification_dimensions, input_file, output_dir, project_id_co
     NUM_WORKERS = num_workers
     SYSTEM_MESSAGE_FILE = system_message_file
     BASE_NAME = base_name
-    RAG_ENABLED = rag_enabled
-    VECTOR_STORE_PATH = vector_store_path
-    RETRIEVAL_TOP_K = retrieval_top_k
-    EMBEDDING_MODEL_NAME = embedding_model_name
     LLM_NAME = llm_name
     TEMPERATURE = temperature
     PROMPT_DEBUG = prompt_debug
-
-    load_vector_store()
 
 
 def process_batch_wrapper(args_tuple):
@@ -598,8 +536,7 @@ def main():
             initializer=init_worker,
             initargs=(CLASSIFICATION_DIMENSIONS, INPUT_FILE, OUTPUT_DIR, PROJECT_ID_COLUMN, PROJECT_TEXT,
                       BATCH_SIZE, TOTAL_CONCURRENT_REQUESTS, NUM_WORKERS, SYSTEM_MESSAGE_FILE, BASE_NAME,
-                      RAG_ENABLED, VECTOR_STORE_PATH, RETRIEVAL_TOP_K, EMBEDDING_MODEL_NAME, LLM_NAME, TEMPERATURE,
-                      PROMPT_DEBUG)
+                      LLM_NAME, TEMPERATURE, PROMPT_DEBUG)
     ) as pool:
         for i, processed_batch_df in enumerate(pool.imap_unordered(process_batch_wrapper, batch_generator)):
             batch_filename = os.path.join(OUTPUT_DIR, f"batch_{uuid.uuid4().hex}.parquet")
