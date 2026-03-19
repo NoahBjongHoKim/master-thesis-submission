@@ -1,0 +1,73 @@
+# Visualization style configuration
+# Centralized styling for all plots to ensure consistency
+
+figure:
+  dpi: 300
+  figsize: [12, 8]
+  format: 'png'
+  facecolor: 'white'
+  savefig_kwargs:
+    bbox_inches: 'tight'
+    dpi: 300
+
+colors:
+  # Primary color palette (colorblind-friendly)
+  primary: '#2E86AB'
+  secondary: '#A23B72'
+  accent: '#F18F01'
+
+  # Categorical palette (colorblind-friendly, from ColorBrewer)
+  categorical:
+    - '#264653'  # Dark blue-green
+    - '#2A9D8F'  # Teal
+    - '#E9C46A'  # Yellow
+    - '#F4A261'  # Orange
+    - '#E76F51'  # Red-orange
+    - '#8AB17D'  # Sage green
+    - '#6A4C93'  # Purple
+
+  # Sequential palettes for heatmaps, etc.
+  sequential: 'viridis'
+  diverging: 'RdBu_r'
+
+fonts:
+  family: 'sans-serif'
+  title_size: 16
+  label_size: 12
+  tick_size: 10
+  legend_size: 10
+
+plot_defaults:
+  histogram:
+    bins: 30
+    alpha: 0.7
+    edgecolor: 'black'
+    linewidth: 0.5
+
+  line:
+    linewidth: 2
+    marker: 'o'
+    markersize: 4
+
+  scatter:
+    alpha: 0.6
+    s: 50
+
+  bar:
+    alpha: 0.8
+    edgecolor: 'black'
+    linewidth: 0.5
+
+grid:
+  show: true
+  alpha: 0.3
+  linestyle: '--'
+  linewidth: 0.5
+
+legend:
+  frameon: true
+  fancybox: false
+  shadow: false
+  framealpha: 0.9
+
+# Specific plot types can override these defaults

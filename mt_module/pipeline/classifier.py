@@ -290,7 +290,8 @@ async def call_deepseek_api(client, semaphore, system_prompt, user_text, retriev
                 return response.json()['choices'][0]['message']['content']
 
             except Exception as e:
-                logger.error(f"Error for {row_id} (Attempt {attempt + 1}): {e}")
+                if attempt >= 3: #only prints when at last attempt
+                    logger.error(f"Error for {row_id} (Attempt {attempt + 1}): {e}")
                 if attempt == max_retries - 1:
                     return {"ERROR": "ERROR_RETRIES_FAILED"}
                 await asyncio.sleep((base_delay * 2 ** attempt) + (os.getpid() % 1000 / 1000.0))
@@ -298,7 +299,7 @@ async def call_deepseek_api(client, semaphore, system_prompt, user_text, retriev
         return {"ERROR": "ERROR_RETRIES_FAILED"}
 
 
-async def run_prompt_chain(client, semaphore, dim_config, user_text, row_id, is_rerun=False):
+async def run_prompt_chain(client, semaphore, dim_config, user_text, row_id):
     """
     Run a single prompt_chain for one row: call parent, then fan out children
     concurrently for every label that appears in the parent's output.
@@ -309,7 +310,6 @@ async def run_prompt_chain(client, semaphore, dim_config, user_text, row_id, is_
         dim_config: Configuration for this prompt chain dimension
         user_text: The project text to classify
         row_id: Project identifier
-        is_rerun: If True, this is a verification rerun (prevents recursive loops)
 
     Returns:
         Dict with:
@@ -395,31 +395,7 @@ async def run_prompt_chain(client, semaphore, dim_config, user_text, row_id, is_
     if hits:
         log_climate_hit(row_id, ", ".join(active_labels), hits, user_text)
 
-    # --- 5. Check if "other" sector is climate-linked and needs verification (only on first run) ---
-    if not is_rerun:
-        other_is_climate_linked = any(
-            child_name == "other" and value == 1
-            for child_name, value, _ in child_results
-        )
-
-        if other_is_climate_linked:
-            # Prepend verification message to the project text
-            verification_prefix = (
-                "You identified this as climate linked-before. "
-                "Look at it again to verify it's really about climate resilience "
-                "and not just motivated by a conflict/security/economic concerns:\n\n"
-            )
-            modified_text = verification_prefix + user_text
-
-            # Rerun the entire prompt chain with is_rerun=True to prevent recursion
-            rerun_result = await run_prompt_chain(
-                client, semaphore, dim_config, modified_text, f"{row_id}:RERUN", is_rerun=True
-            )
-
-            logger.info(f"[{row_id}] Verification complete. Using rerun results.")
-            return rerun_result
-
-    # --- 6. Assemble output ---
+    # --- 5. Assemble output ---
     # Set sector columns based on child results: 1 if child returned is_climate_linked=1, 0 otherwise
     result = {}
     for child_name in dim_config.children:

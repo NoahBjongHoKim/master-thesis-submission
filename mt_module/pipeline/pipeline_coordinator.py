@@ -169,8 +169,8 @@ def run_single_file_pipeline(config: PipelineConfig, return_output_path: bool = 
 
         logger.info("--- STEP 2: Classifying ---")
         batch_size = config.batch_size
-        if number_of_projects < 2 * batch_size:
-            batch_size = max(3, int(number_of_projects / (2 * config.num_workers)))
+        if number_of_projects < 14 * batch_size:
+            batch_size = max(3, int(number_of_projects / (4 * config.num_workers)))
 
         # classifier.py config
         classifier.INPUT_FILE = unique_texts_file

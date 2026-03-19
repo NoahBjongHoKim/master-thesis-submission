@@ -15,7 +15,7 @@ mode: process
 
 # Input/Output Settings
 # In time_series mode, input_file should point to the directory containing the files
-input_file: "/Users/noahkim/Library/Mobile Documents/com~apple~CloudDocs/Documents/Studium/Master_Thesis/mt-repository/data/interim/adaptation_timeseries/CRS_ADAPTATION_year_2023.parquet"
+input_file: "/Users/noahkim/Library/Mobile Documents/com~apple~CloudDocs/Documents/Studium/Master_Thesis/mt-repository/data/interim/adaptation_timeseries/CRS_ADAPTATION_year_2022.parquet"
 prompt_file: "config_data/prompts/prompt_ndgain_categories.md"
 
 
@@ -24,8 +24,8 @@ prompt_file: "config_data/prompts/prompt_ndgain_categories.md"
 output_base_dir: "/Users/noahkim/Library/Mobile Documents/com~apple~CloudDocs/Documents/Studium/Master_Thesis/mt-repository/data/interim/pipeline_data"
 
 # Processing Settings
-batch_size: 10000
-max_requests: 70
+batch_size: 1000
+max_requests: 56
 num_workers: 7
 temperature : 0.1
 llm_name: "deepseek-chat"
