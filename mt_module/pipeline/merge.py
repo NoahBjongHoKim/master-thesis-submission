@@ -9,12 +9,19 @@ SOURCE_DIR = ""
 FINAL_FILE = ""
 # This MUST match the ID column in classifier.py
 ID_COLUMN = ""
+# Optional: path to a parquet file of pre-classified results written by deduplicate.py
+PRE_CLASSIFIED_CACHE_FILE = ""
 
 def merge_batches():
     logger.info(f"Starting merge from {SOURCE_DIR}")
 
     # 1. Find all the batch files
     batch_files = glob.glob(os.path.join(SOURCE_DIR, "*.parquet"))
+
+    # Include pre-classified cache if present
+    if PRE_CLASSIFIED_CACHE_FILE and os.path.exists(PRE_CLASSIFIED_CACHE_FILE):
+        batch_files.append(PRE_CLASSIFIED_CACHE_FILE)
+        logger.info(f"Including pre-classified cache: {PRE_CLASSIFIED_CACHE_FILE}")
 
     if not batch_files:
         logger.warning(f"No batch files found in '{SOURCE_DIR}'")

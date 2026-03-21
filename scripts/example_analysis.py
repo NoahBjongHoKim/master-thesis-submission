@@ -35,7 +35,7 @@ def main():
     print(f"Available datasets: {loader.list_datasets()}")
 
     # Load test validation dataset
-    df = loader.load_dataset('test_processed')
+    df = loader.load_dataset('full_timeseries')
     print(f"Loaded {len(df)} rows")
     print(f"Columns: {df.columns}\n")
 
@@ -53,11 +53,7 @@ def main():
 
     # Define sector columns based on your schema
     sector_cols = ['food', 'water', 'health', 'ecosystem', 'human_habitat',
-                   'infrastructure', 'other']
-
-    # Check if 'general' column exists and add it
-    if 'general' in df.columns:
-        sector_cols.append('general')
+                   'infrastructure', 'other', 'general']
 
     # Count how many projects have each sector labeled as 1
     sector_counts = []
@@ -87,7 +83,7 @@ def main():
         title='Sector Distribution in Test Dataset',
         ax=ax
     )
-    save_figure(fig, FIGURES_DIR / 'test_sector_distribution.png')
+    save_figure(fig, FIGURES_DIR / '22-23_sector_distribution.png')
     plt.close()
 
     print(f"\nAnalysis complete! Figures saved to {FIGURES_DIR}")

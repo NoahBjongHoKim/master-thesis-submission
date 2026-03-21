@@ -1,0 +1,196 @@
+# Mapping from CRS DonorName values to ISO Alpha-3 country codes
+# Used for world map visualizations of donor countries.
+#
+# Multilateral institutions, foundations, and funds that cannot be mapped
+# to a single sovereign country are listed under `multilateral` and will
+# be skipped in choropleth maps but counted in the bilateral/multilateral
+# share analysis.
+
+# ── Bilateral donors (sovereign countries) ───────────────────────────────────
+countries:
+  Australia: AUS
+  Austria: AUT
+  Azerbaijan: AZE
+  Belgium: BEL
+  Bulgaria: BGR
+  Canada: CAN
+  Croatia: HRV
+  Cyprus: CYP
+  Czechia: CZE
+  Denmark: DNK
+  Estonia: EST
+  Finland: FIN
+  France: FRA
+  Germany: DEU
+  Greece: GRC
+  Hungary: HUN
+  Iceland: ISL
+  Ireland: IRL
+  Israel: ISR
+  Italy: ITA
+  Japan: JPN
+  Kazakhstan: KAZ
+  Korea: KOR
+  Kuwait: KWT
+  Latvia: LVA
+  Liechtenstein: LIE
+  Lithuania: LTU
+  Luxembourg: LUX
+  Malta: MLT
+  Monaco: MCO
+  Netherlands: NLD
+  "New Zealand": NZL
+  Norway: NOR
+  Oman: OMN
+  Poland: POL
+  Portugal: PRT
+  Qatar: QAT
+  Romania: ROU
+  Russia: RUS
+  "Saudi Arabia": SAU
+  "Slovak Republic": SVK
+  Slovenia: SVN
+  Spain: ESP
+  Sweden: SWE
+  Switzerland: CHE
+  Thailand: THA
+  "Chinese Taipei": TWN
+  "Timor-Leste": TLS
+  "Türkiye": TUR
+  Ukraine: UKR
+  "United Arab Emirates": ARE
+  "United Kingdom": GBR
+  "United States": USA
+
+# ── Multilateral institutions (skipped in country maps) ──────────────────────
+# These are aggregated under "multilateral" in the share analysis.
+multilateral:
+  # UN system
+  - UNICEF
+  - UNAIDS
+  - UNFPA
+  - UNDP
+  - UNEP
+  - UN Women
+  - UNRWA
+  - UNHCR
+  - WFP
+  - "World Health Organisation"
+  - "WHO-Strategic Preparedness and Response Plan"
+  - "Food and Agriculture Organisation"
+  - IFAD
+  - "International Labour Organisation"
+  - "United Nations Industrial Development Organization"
+  - "United Nations Conference on Trade and Development"
+  - "UN Capital Development Fund"
+  - "UN Development Coordination Office"
+  - "UN Economic and Social Commission for Western Asia"
+  - "UN Office on Drugs and Crime"
+  - "UN Peacebuilding Fund"
+  - "UN Institute for Disarmament Research"
+  - UNECE
+  - OSCE
+  - "International Atomic Energy Agency"
+  - "World Tourism Organisation"
+  - "World Trade Organisation"
+  - "WTO - International Trade Centre"
+  - "World Organisation for Animal Health"
+  - "International Commission on Missing Persons"
+  # World Bank Group
+  - "International Bank for Reconstruction and Development"
+  - "International Development Association"
+  - "International Finance Corporation"
+  - "IMF (Concessional Trust Funds)"
+  - "IMF Resilience and Sustainability Trust"
+  # Regional development banks
+  - "African Development Bank"
+  - "African Development Fund"
+  - "Asian Development Bank"
+  - "Inter-American Development Bank"
+  - "IDB Invest"
+  - "European Bank for Reconstruction and Development"
+  - "Caribbean Development Bank"
+  - "Islamic Development Bank"
+  - "Arab Fund (AFESD)"
+  - "Arab Bank for Economic Development in Africa"
+  - "Nordic Development Fund"
+  - "OPEC Fund for International Development"
+  - "Council of Europe Development Bank"
+  - "International Investment Bank"
+  - "Black Sea Trade & Development Bank"
+  - "North American Development Bank"
+  - "Central American Bank for Economic Integration"
+  - "Development Bank of Latin America"
+  - "Asian Infrastructure Investment Bank"
+  - "Private Infrastructure Development Group"
+  # EU
+  - "EU Institutions"
+  # Climate & environment funds
+  - "Global Environment Facility"
+  - "Green Climate Fund"
+  - "Adaptation Fund"
+  - "Climate Investment Funds"
+  - "Montreal Protocol"
+  - "Bezos Earth Fund"
+  # Global health funds
+  - "Global Fund"
+  - "Global Alliance for Vaccines and Immunization"
+  # Multi-partner trust funds / pooled funds
+  - "Joint Sustainable Development Goals Fund"
+  - "COVID-19 Response and Recovery Multi-Partner Trust Fund"
+  - "Central Emergency Response Fund"
+  - "Enhanced Integrated Framework (EIF)"
+  - "Global Green Growth Institute"
+  - "CGIAR"
+  - "Asian Forest Cooperation Organisation"
+  # Foundations & philanthropies
+  - "Bill & Melinda Gates Foundation"
+  - "Gates Foundation"
+  - "Good Ventures Foundation"
+  - "William and Flora Hewlett Foundation"
+  - "David and Lucile Packard Foundation"
+  - "Gordon and Betty Moore Foundation"
+  - "Rockefeller Foundation"
+  - "Ford Foundation"
+  - "Carnegie Corporation of New York"
+  - "John D. and Catherine T. MacArthur Foundation"
+  - "McKnight Foundation"
+  - "Oak Foundation"
+  - "Open Society Foundations"
+  - "Wellcome Trust"
+  - "Mastercard Foundation"
+  - "Omidyar Network Fund, Inc."
+  - "Michael & Susan Dell Foundation"
+  - "Margaret A. Cargill Foundation"
+  - "Howard G. Buffett Foundation"
+  - "Susan T. Buffett Foundation"
+  - "Leona M. and Harry B. Helmsley Charitable Trust"
+  - "Conrad N. Hilton Foundation"
+  - "Bernard van Leer Foundation"
+  - "Van Leer Foundation"
+  - "Jacobs Foundation"
+  - "Fondation Botnar"
+  - "La Caixa Banking Foundation"
+  - "Bloomberg Family Foundation"
+  - "Citi Foundation"
+  - "MetLife Foundation"
+  - "MAVA Foundation"
+  - "H&M Foundation"
+  - "Laudes Foundation"
+  - "Gatsby Charitable Foundation"
+  - "Arcus Foundation"
+  - "Arcadia Fund"
+  - "IKEA Foundation"
+  - "UBS Optimus Foundation"
+  - "LEGO Foundation"
+  - "World Diabetes Foundation"
+  - "\"Children's Investment Fund Foundation\""
+  - "Charity Projects Ltd (Comic Relief)"
+  - "Center of Excellence in Finance"
+  - "International Centre for Genetic Engineering and Biotechnology"
+  # Lotteries
+  - "Swedish Postcode Lottery"
+  - "German Postcode Lottery"
+  - "Dutch Postcode Lottery"
+  - "Norwegian Postcode Lottery"
+  - "People's Postcode Lottery"

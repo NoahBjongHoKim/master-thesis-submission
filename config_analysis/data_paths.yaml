@@ -14,7 +14,7 @@ datasets:
     single_file: false
 
   full_timeseries:
-    path: data/processed/full_timeseries
+    path: data/processed/main_outputs
     description: "combined aid flows by year"
     single_file: false
 

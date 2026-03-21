@@ -1,0 +1,243 @@
+# Mapping from CRS RecipientName values to ISO Alpha-3 country codes
+# Used for world map visualizations
+# Regional entries map to lists of ISO3 codes covering that region
+
+# ── Individual countries ──────────────────────────────────────────────────────
+countries:
+  Afghanistan: AFG
+  Albania: ALB
+  Algeria: DZA
+  Angola: AGO
+  "Antigua and Barbuda": ATG
+  Argentina: ARG
+  Armenia: ARM
+  Azerbaijan: AZE
+  Bangladesh: BGD
+  Barbados: BRB
+  Belarus: BLR
+  Belize: BLZ
+  Benin: BEN
+  Bhutan: BTN
+  Bolivia: BOL
+  "Bosnia and Herzegovina": BIH
+  Botswana: BWA
+  Brazil: BRA
+  "Burkina Faso": BFA
+  Burundi: BDI
+  "Cabo Verde": CPV
+  Cambodia: KHM
+  Cameroon: CMR
+  "Central African Republic": CAF
+  Chad: TCD
+  Chile: CHL
+  "China (People's Republic of)": CHN
+  Colombia: COL
+  Comoros: COM
+  Congo: COG
+  "Cook Islands": COK
+  "Costa Rica": CRI
+  Croatia: HRV
+  Cuba: CUB
+  "Democratic People's Republic of Korea": PRK
+  "Democratic Republic of the Congo": COD
+  Djibouti: DJI
+  Dominica: DMA
+  "Dominican Republic": DOM
+  Ecuador: ECU
+  Egypt: EGY
+  "El Salvador": SLV
+  "Equatorial Guinea": GNQ
+  Eritrea: ERI
+  Eswatini: SWZ
+  Ethiopia: ETH
+  Fiji: FJI
+  Gabon: GAB
+  Gambia: GMB
+  Georgia: GEO
+  Ghana: GHA
+  Grenada: GRD
+  Guatemala: GTM
+  Guinea: GIN
+  "Guinea-Bissau": GNB
+  Guyana: GUY
+  Haiti: HTI
+  Honduras: HND
+  India: IND
+  Indonesia: IDN
+  Iran: IRN
+  Iraq: IRQ
+  Jamaica: JAM
+  Jordan: JOR
+  Kazakhstan: KAZ
+  Kenya: KEN
+  Kiribati: KIR
+  Kosovo: XKX
+  Kyrgyzstan: KGZ
+  "Lao People's Democratic Republic": LAO
+  Lebanon: LBN
+  Lesotho: LSO
+  Liberia: LBR
+  Libya: LBY
+  Madagascar: MDG
+  Malawi: MWI
+  Malaysia: MYS
+  Maldives: MDV
+  Mali: MLI
+  "Marshall Islands": MHL
+  Mauritania: MRT
+  Mauritius: MUS
+  Mayotte: MYT
+  Mexico: MEX
+  Micronesia: FSM
+  Moldova: MDA
+  Mongolia: MNG
+  Montenegro: MNE
+  Montserrat: MSR
+  Morocco: MAR
+  Mozambique: MOZ
+  Myanmar: MMR
+  Namibia: NAM
+  Nauru: NRU
+  Nepal: NPL
+  Nicaragua: NIC
+  Niger: NER
+  Nigeria: NGA
+  Niue: NIU
+  "North Macedonia": MKD
+  Oman: OMN
+  Pakistan: PAK
+  Palau: PLW
+  Panama: PAN
+  "Papua New Guinea": PNG
+  Paraguay: PRY
+  Peru: PER
+  Philippines: PHL
+  Rwanda: RWA
+  "Saint Helena": SHN
+  "Saint Kitts and Nevis": KNA
+  "Saint Lucia": LCA
+  "Saint Vincent and the Grenadines": VCT
+  Samoa: WSM
+  "Sao Tome and Principe": STP
+  "Saudi Arabia": SAU
+  Senegal: SEN
+  Serbia: SRB
+  Seychelles: SYC
+  "Sierra Leone": SLE
+  "Solomon Islands": SLB
+  Somalia: SOM
+  "South Africa": ZAF
+  "South Sudan": SSD
+  "Sri Lanka": LKA
+  Sudan: SDN
+  Suriname: SUR
+  "Syrian Arab Republic": SYR
+  Tajikistan: TJK
+  Tanzania: TZA
+  Thailand: THA
+  "Timor-Leste": TLS
+  Togo: TGO
+  Tokelau: TKL
+  Tonga: TON
+  "Trinidad and Tobago": TTO
+  Tunisia: TUN
+  Turkmenistan: TKM
+  "Turks and Caicos Islands": TCA
+  Tuvalu: TUV
+  Uganda: UGA
+  Ukraine: UKR
+  Uruguay: URY
+  Uzbekistan: UZB
+  Vanuatu: VUT
+  Venezuela: VEN
+  "Viet Nam": VNM
+  "Wallis and Futuna": WLF
+  "West Bank and Gaza Strip": PSE
+  Yemen: YEM
+  Zambia: ZMB
+  Zimbabwe: ZWE
+  # Correct Unicode spellings (data may contain either form)
+  "Côte d'Ivoire": CIV
+  "Türkiye": TUR
+  # Legacy encoding artifacts (kept for backwards compat)
+  "C√¥te d'Ivoire": CIV
+  "T√ºrkiye": TUR
+  # Anguilla — not in NE 110m but included for completeness
+  Anguilla: AIA
+
+# ── Regional groupings ────────────────────────────────────────────────────────
+# Each region maps to a list of ISO3 codes for countries in that region.
+# Sources: UN M.49, OECD DAC definitions.
+regions:
+  "Africa, regional":
+    - DZA - AGO - BEN - BWA - BFA - BDI - CPV - CMR - CAF - TCD - COM - COG
+    - COD - DJI - EGY - GNQ - ERI - SWZ - ETH - GAB - GMB - GHA - GIN - GNB
+    - CIV - KEN - LSO - LBR - LBY - MDG - MWI - MLI - MRT - MUS - MAR - MOZ
+    - NAM - NER - NGA - RWA - STP - SEN - SLE - SOM - ZAF - SSD - SDN - TZA
+    - TGO - TUN - UGA - ZMB - ZWE - SHN
+  "America, regional":
+    - ARG - BLZ - BOL - BRA - CHL - COL - CRI - CUB - DOM - ECU - SLV - GTM
+    - GUY - HTI - HND - JAM - MEX - NIC - PAN - PRY - PER - SUR - TTO - URY
+    - VEN - GRD - LCA - VCT - DMA - MSR - ATG - BRB - KNA
+  "Asia, regional":
+    - AFG - ARM - AZE - BGD - BTN - KHM - CHN - GEO - IND - IDN - IRN - IRQ
+    - JOR - KAZ - PRK - KOR - KGZ - LAO - LBN - MYS - MDV - MNG - MMR - NPL
+    - PAK - PHL - LKA - SYR - TJK - THA - TLS - TUR - TKM - UZB - VNM - YEM
+  "Caribbean & Central America, regional":
+    - BLZ - CRI - CUB - DOM - SLV - GTM - HTI - HND - JAM - MEX - NIC - PAN
+    - GRD - LCA - VCT - DMA - MSR - TTO - ATG - BRB - KNA
+  "Caribbean, regional":
+    - CUB - DOM - HTI - JAM - GRD - LCA - VCT - DMA - MSR - TTO - ATG - BRB
+    - KNA
+  "Central America, regional":
+    - BLZ - CRI - SLV - GTM - HND - MEX - NIC - PAN
+  "Central Asia, regional":
+    - KAZ - KGZ - TJK - TKM - UZB - MNG - AFG
+  "Eastern Africa, regional":
+    - BDI - COM - DJI - ERI - ETH - KEN - MDG - MWI - MUS - MOZ - RWA - SOM
+    - SSD - TZA - UGA - ZMB - ZWE - SHN
+  "Europe, regional":
+    - ALB - ARM - AZE - BLR - BIH - GEO - HRV - XKX - MDA - MNE - MKD - SRB
+    - TUR - UKR - MSR
+  "Far East Asia, regional":
+    - KHM - CHN - IDN - PRK - KOR - LAO - MYS - MNG - MMR - PHL - THA - TLS
+    - VNM
+  "Melanesia, regional":
+    - FJI - PNG - SLB - VUT
+  "Micronesia, regional":
+    - FSM - KIR - MHL - NRU - PLW
+  "Middle Africa, regional":
+    - AGO - CMR - CAF - TCD - COG - COD - GNQ - GAB - STP
+  "Middle East, regional":
+    - DZA - BHR - EGY - IRN - IRQ - JOR - KWT - LBN - LBY - MAR - OMN - PSE
+    - QAT - SAU - SYR - TUN - ARE - YEM
+  "North of Sahara, regional":
+    - DZA - EGY - LBY - MAR - TUN - SDN
+  "Oceania, regional":
+    - FJI - KIR - MHL - FSM - NRU - NIU - PLW - PNG - WSM - SLB - TKL - TON
+    - TUV - VUT - WLF - COK
+  "Polynesia, regional":
+    - WSM - TON - TUV - NIU - TKL - COK - WLF
+  "South & Central Asia, regional":
+    - AFG - BGD - BTN - IND - KAZ - KGZ - MDV - NPL - PAK - LKA - TJK - TKM
+    - UZB
+  "South America, regional":
+    - ARG - BOL - BRA - CHL - COL - ECU - GUY - PRY - PER - SUR - URY - VEN
+  "South Asia, regional":
+    - AFG - BGD - BTN - IND - MDV - NPL - PAK - LKA
+  "South of Sahara, regional":
+    - AGO - BEN - BWA - BFA - BDI - CMR - CAF - TCD - COM - COG - COD - DJI
+    - GNQ - ERI - SWZ - ETH - GAB - GMB - GHA - GIN - GNB - CIV - KEN - LSO
+    - LBR - MDG - MWI - MLI - MRT - MUS - MOZ - NAM - NER - NGA - RWA - SEN
+    - SLE - SOM - SSD - ZAF - TZA - TGO - UGA - ZMB - ZWE - STP
+  "Southern Africa, regional":
+    - AGO - BWA - LSO - MWI - MOZ - NAM - ZAF - SWZ - ZMB - ZWE
+  "Western Africa, regional":
+    - BEN - BFA - CPV - GMB - GHA - GIN - GNB - CIV - LBR - MLI - MRT - NER
+    - NGA - SEN - SLE - TGO
+
+# ── Special / unspecified entries (skipped in maps) ──────────────────────────
+skip:
+  - "Bilateral, unspecified"
+  - "States Ex-Yugoslavia unspecified"
+  - "(blank)"

@@ -15,7 +15,7 @@ mode: process
 
 # Input/Output Settings
 # In time_series mode, input_file should point to the directory containing the files
-input_file: "data/interim/CRS-adaptation-2025.csv"
+input_file: "/Users/noahkim/Library/Mobile Documents/com~apple~CloudDocs/Documents/Studium/Master_Thesis/mt-repository/data/interim/CRS-adaptation-2025_rehydrated.csv"
 prompt_file: "config_data/prompts/prompt_ndgain_categories.md"
 
 
@@ -30,6 +30,8 @@ num_workers: 7
 temperature : 0.1
 llm_name: "deepseek-chat"
 prompt_repetition: false
+pre_classified_dir: /Users/noahkim/Library/Mobile Documents/com~apple~CloudDocs/Documents/Studium/Master_Thesis/mt-repository/data/interim/pipeline_data/CRS-adaptation-2025_pipeline_data/
+
 
 time_series: false
 input_prefix: "CRS-adaptation-"

@@ -130,6 +130,7 @@ def run_single_file_pipeline(config: PipelineConfig, return_output_path: bool = 
     classified_batches_dir = f"{pipeline_data_dir}/{base_name}_classified_batches"
     merged_classified_file = f"{pipeline_data_dir}/{base_name}_classified_FINAL.parquet"
     rehydrated_file = f"{pipeline_data_dir}/{base_name}_rehydrated{file_extension}"
+    pre_classified_cache_file = f"{pipeline_data_dir}/{base_name}_pre_classified_cache.parquet"
 
     os.makedirs(pipeline_data_dir, exist_ok=True)
 
@@ -140,10 +141,13 @@ def run_single_file_pipeline(config: PipelineConfig, return_output_path: bool = 
     deduplicate.FILTER_DICT = config.filter_dict
     deduplicate.CLASSIFY_COLS = config.classify_cols
     deduplicate.TEXT_COL = config.text_column
+    deduplicate.PRE_CLASSIFIED_DIR = config.pre_classified_dir
+    deduplicate.PRE_CLASSIFIED_CACHE_FILE = pre_classified_cache_file
 
     merge.SOURCE_DIR = classified_batches_dir
     merge.FINAL_FILE = merged_classified_file
     merge.ID_COLUMN = config.text_hash_id
+    merge.PRE_CLASSIFIED_CACHE_FILE = pre_classified_cache_file
 
     rehydrate.SOURCE_FILE = config.input_file
     rehydrate.CLASSIFIED_FILE = merged_classified_file
@@ -209,6 +213,8 @@ def run_single_file_pipeline(config: PipelineConfig, return_output_path: bool = 
                 os.remove(unique_texts_file)
             if os.path.exists(merged_classified_file):
                 os.remove(merged_classified_file)
+            if os.path.exists(pre_classified_cache_file):
+                os.remove(pre_classified_cache_file)
 
         end_time = time.time()
         logger.info(f"--- Pipeline '{config.mode}' complete! ---")

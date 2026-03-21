@@ -219,6 +219,16 @@ class PipelineConfig(BaseModel):
         description="Columns to include in classification"
     )
 
+    # Pre-classified cache Settings
+    pre_classified_dir: Optional[str] = Field(
+        default=None,
+        description=(
+            "Optional path to a directory of already-classified files (.csv or .parquet). "
+            "Before running the LLM, the pipeline will look up each project's text_hash in "
+            "these files and reuse existing results, skipping the LLM call for those rows."
+        )
+    )
+
     # Cleanup Settings
     cleanup_intermediate_files: bool = Field(
         default=True,

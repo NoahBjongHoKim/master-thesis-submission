@@ -1,4 +1,5 @@
 import os
+import glob
 import hashlib
 
 from sqlalchemy.orm.base import INCLUDE_PENDING_MUTATIONS
@@ -11,10 +12,17 @@ import pandas as pd
 # These are now DEFAULTS and will be overridden by pipeline_coordinator.py
 SOURCE_FILE = ""
 UNIQUE_TEXTS_FILE = ""
+PRE_CLASSIFIED_CACHE_FILE = ""  # Written by deduplicate; consumed by merge
 
 TEXT_COL = ""
 HASH_ID_COLUMN = ""
 EVALUATION_COL = ""
+
+# Optional directory of already-classified files to use as a cache
+PRE_CLASSIFIED_DIR = None
+
+# The classification columns to extract from pre-classified files
+PRE_CLASSIFIED_COLS = ["health", "food", "water", "ecosystem", "infrastructure", "human_habitat", "other", "general"]
 
 # Dictionary of columns and values to filter OUT (exclude from classification)
 # Example: {"SectorCode": [720.0, 730.0], "Status": ["Cancelled"]}
@@ -27,6 +35,65 @@ CLASSIFY_COLS = []
 
 
 # --- END NEW CONFIG ---
+
+
+def load_pre_classified_cache(pre_classified_dir, hash_id_column, text_col):
+    """
+    Scan pre_classified_dir for .csv/.parquet files, compute or reuse text_hash,
+    and return a DataFrame indexed by hash containing only the recognised
+    classification columns that are actually present.
+
+    Returns an empty DataFrame (with no columns) if nothing useful is found.
+    """
+    if not pre_classified_dir or not os.path.exists(pre_classified_dir):
+        return pd.DataFrame()
+
+    files = (
+        glob.glob(os.path.join(pre_classified_dir, "*.parquet")) +
+        glob.glob(os.path.join(pre_classified_dir, "*.csv"))
+    )
+    if not files:
+        logger.info(f"Pre-classified dir '{pre_classified_dir}' contains no supported files.")
+        return pd.DataFrame()
+
+    frames = []
+    for fpath in files:
+        try:
+            df = pipeline_utils.read_data(fpath)
+        except Exception as e:
+            logger.warning(f"Could not read pre-classified file '{fpath}': {e}")
+            continue
+
+        # Ensure we have a hash column — create one from text_col if missing
+        if hash_id_column not in df.columns:
+            if text_col not in df.columns:
+                logger.warning(
+                    f"'{fpath}' has neither '{hash_id_column}' nor '{text_col}' — skipping."
+                )
+                continue
+            logger.debug(f"'{fpath}': no '{hash_id_column}' column found, computing from '{text_col}'")
+            df[hash_id_column] = df.apply(
+                lambda row: create_text_hash(row, [text_col]), axis=1
+            )
+
+        # Keep only hash + whichever classification columns are present
+        available_cls_cols = [c for c in PRE_CLASSIFIED_COLS if c in df.columns]
+        if not available_cls_cols:
+            logger.warning(f"'{fpath}' has no recognised classification columns — skipping.")
+            continue
+
+        frames.append(df[[hash_id_column] + available_cls_cols])
+
+    if not frames:
+        return pd.DataFrame()
+
+    cache_df = pd.concat(frames, ignore_index=True)
+    # Drop duplicates: keep first occurrence per hash
+    cache_df = cache_df.drop_duplicates(subset=[hash_id_column], keep='first')
+    logger.info(
+        f"Loaded {len(cache_df)} pre-classified rows from {len(frames)} file(s) in '{pre_classified_dir}'"
+    )
+    return cache_df
 
 
 def create_text_hash(row, cols):
@@ -142,11 +209,34 @@ def deduplicate_texts():
 
             df_to_classify[TEXT_COL] = df_to_classify.apply(concatenate_row, axis=1)
 
+        # 8. Look up pre-classified cache
+        cache_df = pd.DataFrame()
+        if PRE_CLASSIFIED_DIR:
+            logger.info(f"--- Checking pre-classified cache in '{PRE_CLASSIFIED_DIR}' ---")
+            cache_df = load_pre_classified_cache(PRE_CLASSIFIED_DIR, HASH_ID_COLUMN, TEXT_COL)
+
+        cached_hashes = set(cache_df[HASH_ID_COLUMN].tolist()) if not cache_df.empty else set()
+
+        if cached_hashes:
+            already_classified = df_to_classify[df_to_classify[HASH_ID_COLUMN].isin(cached_hashes)]
+            df_to_classify = df_to_classify[~df_to_classify[HASH_ID_COLUMN].isin(cached_hashes)]
+            logger.info(
+                f"Cache hit: {len(already_classified)} rows already classified, "
+                f"{len(df_to_classify)} rows need LLM classification"
+            )
+            # Write the matching cache rows as a ready-made batch for merge to pick up
+            if PRE_CLASSIFIED_CACHE_FILE and not already_classified.empty:
+                matched_cache = cache_df[cache_df[HASH_ID_COLUMN].isin(already_classified[HASH_ID_COLUMN])]
+                matched_cache.to_parquet(PRE_CLASSIFIED_CACHE_FILE, index=False)
+                logger.info(f"Saved {len(matched_cache)} cached results to {PRE_CLASSIFIED_CACHE_FILE}")
+        else:
+            logger.debug("No pre-classified cache hits — all rows will go through LLM classification.")
+
         final_rows = len(df_to_classify)
 
-        # 8. Prepare output
+        # 9. Prepare output
         logger.info(f"--- Deduplication Complete ---")
-        logger.info(f"Original: {initial_rows} | Unique: {total_unique_rows} | After filtering: {final_rows}")
+        logger.info(f"Original: {initial_rows} | Unique: {total_unique_rows} | After filtering: {total_unique_rows - (initial_rows - total_unique_rows)} | Cache hits: {len(cached_hashes) if cached_hashes else 0} | To classify: {final_rows}")
 
         # Output columns: hash, text (possibly concatenated), and evaluation if present
         output_columns = [HASH_ID_COLUMN, TEXT_COL]
