@@ -2,7 +2,10 @@
 
 from typing import Optional, Union, List
 
+import pandas as pd
 import polars as pl
+
+from mt_module.config import SECTORS
 
 
 class Aggregator:
@@ -288,6 +291,43 @@ class Aggregator:
             agg_func=agg_func
         )
 
+    def flag_classified_adaptation(
+        self,
+        sector_cols: Optional[List[str]] = None,
+    ) -> pl.DataFrame:
+        """
+        Add a binary ``classified_adaptation`` column (1 / 0).
+
+        A row is flagged 1 when at least one of the sector columns equals 1,
+        i.e. the project was classified as climate-adaptation-relevant by the
+        sector classifier.
+
+        Args:
+            sector_cols: Binary sector columns to check. Defaults to the eight
+                         standard adaptation sectors.
+
+        Returns:
+            Copy of the DataFrame with an additional ``classified_adaptation``
+            column (Int8, values 0 or 1).
+        """
+        if sector_cols is None:
+            sector_cols = [
+                "health", "water", "food", "infrastructure",
+                "human_habitat", "ecosystem", "other", "general",
+            ]
+
+        existing = [c for c in sector_cols if c in self.df.columns]
+        if not existing:
+            raise ValueError(
+                f"None of the sector columns {sector_cols} found in the DataFrame."
+            )
+
+        any_flagged = pl.any_horizontal(*[pl.col(c) == 1 for c in existing])
+
+        return self.df.with_columns(
+            any_flagged.cast(pl.Int8).alias("classified_adaptation")
+        )
+
     def sector_distribution(
         self,
         sector_col: str,
@@ -332,3 +372,143 @@ class Aggregator:
             )
 
         return result.sort([group_by, value_col], descending=[False, True])
+
+
+# ── Standalone adaptation-project aggregation helpers ────────────────────────
+
+
+def count_adaptation_projects(
+    df: pl.DataFrame,
+    sector_cols: Optional[List[str]] = None,
+) -> pd.DataFrame:
+    """
+    Count classified adaptation projects per (ISO3, year).
+
+    A project is counted when at least one sector column equals 1.
+    Regional recipient codes (containing ``_``) are excluded.
+
+    Returns:
+        pandas DataFrame with columns ``ISO3``, ``year``, ``projects``.
+    """
+    if sector_cols is None:
+        sector_cols = SECTORS
+    present = [c for c in sector_cols if c in df.columns]
+    any_sector = pl.any_horizontal(*[pl.col(c) == 1 for c in present])
+    return (
+        df
+        .filter(any_sector)
+        .filter(~pl.col("DERecipientcode").str.contains("_"))
+        .group_by(["DERecipientcode", "Year"])
+        .agg(pl.len().alias("projects"))
+        .rename({"DERecipientcode": "ISO3", "Year": "year"})
+        .to_pandas()
+    )
+
+
+def build_crosssectional_base(
+    cy: pd.DataFrame,
+    score_long: pd.DataFrame,
+    score_col: str,
+    pop_long: pd.DataFrame,
+) -> pd.DataFrame:
+    """
+    Build a cross-sectional country-level base table.
+
+    For each country: sums projects across all years in *cy*, then merges with
+    the mean score and mean population over those same years.
+
+    Args:
+        cy:         Long DataFrame ``[ISO3, year, projects]`` from
+                    :func:`count_adaptation_projects`.
+        score_long: Long DataFrame ``[ISO3, year, <score_col>]``.
+        score_col:  Name of the score column (e.g. ``"vulnerability"``).
+        pop_long:   Long DataFrame ``[ISO3, year, population]``.
+
+    Returns:
+        pandas DataFrame with columns
+        ``ISO3``, ``projects``, ``<score_col>``, ``population``.
+    """
+    total = cy.groupby("ISO3", as_index=False)["projects"].sum()
+    data_years = cy["year"].unique()
+
+    score_mean = (
+        score_long[score_long["year"].isin(data_years)]
+        .groupby("ISO3", as_index=False)[score_col]
+        .mean()
+    )
+    pop_mean = (
+        pop_long[pop_long["year"].isin(data_years)]
+        .groupby("ISO3", as_index=False)["population"]
+        .mean()
+    )
+    return (
+        score_mean
+        .merge(total, on="ISO3", how="inner")
+        .merge(pop_mean, on="ISO3", how="left")
+    )
+
+
+def apply_normalisation(
+    merged: pd.DataFrame,
+    norm: str,
+) -> tuple[pd.DataFrame, str]:
+    """
+    Add a ``y`` column to *merged* based on the chosen normalisation.
+
+    Args:
+        merged: DataFrame with at least ``projects`` and ``population`` columns.
+        norm:   ``"raw"``     – absolute project count.
+                ``"per_pop"`` – projects per 1 000 000 population.
+
+    Returns:
+        ``(df_with_y, ylabel)`` tuple.
+    """
+    if norm == "raw":
+        out = merged.copy()
+        out["y"] = out["projects"]
+        ylabel = "Climate-adaptation projects"
+    elif norm == "per_pop":
+        out = merged[merged["population"] > 0].copy()
+        out["y"] = out["projects"] / (out["population"] / 1_000_000)
+        ylabel = "Projects per 1 000 000 population"
+    else:
+        raise ValueError(f"Unknown norm: {norm!r}. Use 'raw' or 'per_pop'.")
+    return out.dropna(subset=["y"]), ylabel
+
+
+def build_period_panel(
+    panel: pd.DataFrame,
+    size: int = 5,
+) -> pd.DataFrame:
+    """
+    Collapse an annual country-level panel into non-overlapping *size*-year windows.
+
+    For each (ISO3, period):
+        - ``vulnerability`` / any score column: mean over the window
+        - ``projects``: sum
+        - ``population``: mean
+
+    Args:
+        panel: Annual DataFrame with at least
+               ``ISO3``, ``year``, ``projects``, ``population`` columns.
+               May also include ``vulnerability``, ``readiness``, ``gdp_pc``.
+        size:  Window length in years (default 5).
+
+    Returns:
+        DataFrame with the same columns plus ``period`` (label) and
+        ``period_start`` (int, for ordering).
+    """
+    df = panel.copy()
+    df["period_start"] = (df["year"] // size) * size
+    df["period"] = df["period_start"].apply(lambda s: f"{s}–{s + size - 1}")
+
+    score_cols = [c for c in ("vulnerability", "readiness", "gdp_pc") if c in df.columns]
+    agg_spec: dict = {"projects": ("projects", "sum"), "population": ("population", "mean")}
+    for col in score_cols:
+        agg_spec[col] = (col, "mean")
+
+    result = (
+        df.groupby(["ISO3", "period", "period_start"], as_index=False)
+        .agg(**{k: pd.NamedAgg(column=v[0], aggfunc=v[1]) for k, v in agg_spec.items()})
+    )
+    return result.sort_values(["ISO3", "period_start"]).reset_index(drop=True)

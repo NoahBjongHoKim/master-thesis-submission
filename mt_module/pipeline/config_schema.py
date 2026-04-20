@@ -90,11 +90,44 @@ class PromptChainDimension(BaseModel):
         extra = 'forbid'
 
 
+class LabelListDimension(BaseModel):
+    """Configuration for a label-list classification dimension.
+
+    Runs a single prompt and stores the raw list returned in the output_field
+    directly as a column value (e.g. ["food", "water"]).  No child prompts are
+    called.
+    """
+
+    type: Literal['label_list'] = Field(
+        ...,
+        description="Classification type: 'label_list' for a single prompt that returns a list of labels."
+    )
+
+    prompt_file: str = Field(
+        ...,
+        description="Path to the prompt file."
+    )
+
+    output_field: str = Field(
+        default="labels",
+        description="JSON key to read the list from in the LLM response."
+    )
+
+    output_column: str = Field(
+        ...,
+        description="Column name to write the resulting label list into."
+    )
+
+    class Config:
+        extra = 'forbid'
+
+
 # Discriminated union: Pydantic routes to the correct model based on the `type` field.
 ClassificationDimensionUnion = Annotated[
     Union[
         Annotated[PromptChainDimension, Tag("prompt_chain")],
         Annotated[ClassificationDimension, Tag("label")],
+        Annotated[LabelListDimension, Tag("label_list")],
     ],
     Discriminator("type"),
 ]
@@ -265,7 +298,7 @@ class PipelineConfig(BaseModel):
         
     @model_validator(mode='after')
     def validate_prompt_chain_files(self):
-        """Validate that all prompt files referenced inside prompt_chain dimensions exist."""
+        """Validate that all prompt files referenced inside prompt_chain and label_list dimensions exist."""
         for dim_name, dim_config in self.classification_dimensions.items():
             if dim_config.type == 'prompt_chain':
                 if not Path(dim_config.parent.prompt_file).exists():
@@ -275,6 +308,9 @@ class PipelineConfig(BaseModel):
                         raise ValueError(
                             f"Dimension '{dim_name}': children.{child_name}.prompt_file does not exist: {child.prompt_file}"
                         )
+            elif dim_config.type == 'label_list':
+                if not Path(dim_config.prompt_file).exists():
+                    raise ValueError(f"Dimension '{dim_name}': prompt_file does not exist: {dim_config.prompt_file}")
         return self
 
     @model_validator(mode='after')

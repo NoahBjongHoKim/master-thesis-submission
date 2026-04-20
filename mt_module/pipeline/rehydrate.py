@@ -54,6 +54,8 @@ def get_output_columns():
                 output_columns.append("_labels")
                 for child_name in dim_config.children:
                     output_columns.append(f"{child_name}_reasoning")
+        elif dim_config.type == 'label_list':
+            output_columns.append(dim_config.output_column)
 
     return output_columns
 
@@ -150,6 +152,18 @@ def rehydrate_data():
                                 if count_to_label > 0:
                                     rehydrated_df.loc[condition, child_name] = 0
                                     total_labeled += count_to_label
+
+                    elif dim_config.type == 'label_list':
+                        # default to empty list
+                        col = dim_config.output_column
+                        if col in rehydrated_df.columns:
+                            condition = combined_condition & rehydrated_df[col].isnull()
+                            count_to_label = condition.sum()
+                            if count_to_label > 0:
+                                rehydrated_df.loc[condition, col] = rehydrated_df.loc[condition, col].apply(
+                                    lambda x: [] if not isinstance(x, list) else x
+                                )
+                                total_labeled += count_to_label
 
                 if total_labeled == 0:
                     logger.debug("No rows found matching filter criteria with null label dimensions")

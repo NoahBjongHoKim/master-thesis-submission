@@ -15,7 +15,7 @@
 mode: prompt_debug
 
 # Input/Output Settings
-input_file: "/Users/noahkim/Library/Mobile Documents/com~apple~CloudDocs/Documents/Studium/Master_Thesis/mt-repository/data/interim/validation/validation_stratified_annotation_2 copy.csv"
+input_file: "/Users/noahkim/Library/Mobile Documents/com~apple~CloudDocs/Documents/Studium/Master_Thesis/mt-repository/data/processed/validation/population_validation_set.csv"
 prompt_file: "config_data/prompts/prompt_ndgain_categories.md"
 
 

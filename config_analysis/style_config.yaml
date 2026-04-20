@@ -11,31 +11,52 @@ figure:
     dpi: 300
 
 colors:
-  # Primary color palette (colorblind-friendly)
-  primary: '#2E86AB'
-  secondary: '#A23B72'
-  accent: '#F18F01'
+  # Primary palette — blue shades with orange accent
+  primary: '#1B4F8A'      # Deep navy blue
+  secondary: '#4A90C4'    # Mid blue
+  accent: '#F07D00'       # Orange accent
 
-  # Categorical palette (colorblind-friendly, from ColorBrewer)
+  # Blue shades (light → dark) for sequential / grouped use
+  blues:
+    - '#D4E6F5'  # Very light blue
+    - '#A8CCE8'  # Light blue
+    - '#6AAFD6'  # Sky blue
+    - '#4A90C4'  # Mid blue
+    - '#2166AC'  # Strong blue
+    - '#1B4F8A'  # Deep navy
+    - '#0D2D52'  # Very dark blue
+
+  # Categorical palette — blue shades + orange accents
   categorical:
-    - '#264653'  # Dark blue-green
-    - '#2A9D8F'  # Teal
-    - '#E9C46A'  # Yellow
-    - '#F4A261'  # Orange
-    - '#E76F51'  # Red-orange
-    - '#8AB17D'  # Sage green
-    - '#6A4C93'  # Purple
+    - '#2166AC'  # Strong blue
+    - '#4A90C4'  # Mid blue
+    - '#6AAFD6'  # Sky blue
+    - '#A8CCE8'  # Light blue
+    - '#F07D00'  # Orange
+    - '#F5A84B'  # Light orange
+    - '#FACCCC'  # Pale red (neutral contrast)
 
-  # Sequential palettes for heatmaps, etc.
-  sequential: 'viridis'
+  # Donor type colors
+  bilateral: '#2166AC'
+  multilateral: '#F07D00'
+
+  # Sequential palettes for choropleths
+  sequential: 'Blues'
+  sequential_orange: 'Oranges'
   diverging: 'RdBu_r'
 
+  # No-data / neutral
+  no_data: '#E8E8E8'
+  grid: '#CCCCCC'
+
 fonts:
-  family: 'sans-serif'
-  title_size: 16
-  label_size: 12
-  tick_size: 10
-  legend_size: 10
+  family: 'Helvetica Neue'
+  fallback: ['Helvetica', 'Arial', 'sans-serif']
+  title_size: 14
+  label_size: 11
+  tick_size: 9
+  legend_size: 9
+  annotation_size: 8
 
 plot_defaults:
   histogram:

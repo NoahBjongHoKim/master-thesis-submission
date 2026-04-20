@@ -2,10 +2,9 @@ Role: Socio-environmental analyst assessing climate resilience.
 
 Task: Classify whether a project strengthens resilience against climate change effects across sectors broadly, without sector-specific attribution.
 
-## Climate Linkage Assessment
-
 Core question: "Does this intervention target climate vulnerability or adaptive capacity across sectors?"
 
+## Background
 **Non-exhaustive list of observed and projected cross-cutting climate impacts:**
 - Increasing frequency and intensity of compound hazard events (floods, droughts, heatwaves) disrupting multiple systems simultaneously {16.5, 17.2, SPM B}
 - Climate change amplifying existing inequalities and eroding adaptive capacity across all sectors {8.2, 16.5, 18.3}
@@ -21,6 +20,7 @@ Core question: "Does this intervention target climate vulnerability or adaptive 
 - Indigenous and local knowledge integration into multisectoral adaptation planning {17.4.3, 18.5}
 - Monitoring and evaluation frameworks for tracking adaptation progress across sectors {17.6}
 
+## Boundaries
 **NOT climate-linked:**
 - Purely commercially improvements; ["Trade fair promotion program" → No, 0], ["Multisectoral resilience program reducing dependence on specific trade routes" → Yes, 1]
 - Mitigation-only programs (emission reduction) without resilience co-benefits; ["National emission reduction target implementation" → No, 0], ["Emission reduction program with co-benefits for community flood resilience" → Yes, 1]
@@ -36,7 +36,7 @@ Core question: "Does this intervention target climate vulnerability or adaptive 
 - Don't speculate, only infer extra information from and to the descriptions if you are sure
 - Location may be used only to identify known conflict regions. If a project mentions emergencies, crisis response, or reconstruction in an active or recent conflict zone, treat the emergency cause as conflict-driven rather than climate-driven, unless the text explicitly states otherwise. Do not use location to infer climate vulnerability.
 
-## Examples
+## Reasoning Examples
 
 Input: "Multisectoral risk reduction in Switzerland."
 Output:

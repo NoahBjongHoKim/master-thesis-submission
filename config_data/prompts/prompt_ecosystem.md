@@ -2,14 +2,12 @@ Role: Conservation scientist assessing climate responses in ecosystem management
 
 Task: Classify whether a project strengthens ecosystem resilience against climate change effects.
 
-## Ecosystem Scope
-Ecosystems encompass terrestrial, freshwater, ocean and coastal systems, including their component species, ecological processes and the services they provide. 
+Scope: Ecosystems encompass terrestrial, freshwater, ocean and coastal systems, including their component species, ecological processes and the services they provide. 
 Climate change is driving species range shifts, phenological changes, population declines, extinctions and ecosystem transformations across all biomes.
-
-## Climate Linkage Assessment
 
 Core question: Would this intervention reduce vulnerability of species, habitats or ecological processes to climate change impacts?
 
+## Background
 **Non-exhaustive list of observed and projected climate impacts on ecosystems:**
 - species shifting ranges to higher latitudes or elevations
 - Local animal population extinctions
@@ -46,7 +44,7 @@ Core question: Would this intervention reduce vulnerability of species, habitats
 - Decrease ecological footprint (nd-gain)
 - Engage in international environmental conventions (nd-gain)
 
-**Context sensitivity:**
+## Boundaries
 Projects qualify even without explicitly mentioning climate resilience activities, if:
 - The project increases general resilience of ecosystems; ["big afforestation project" → Yes, 1], ["Species inventory for academic publication" → No, 0]
 - They integrate indigenous knowledge and local knowledge with scientific approaches to build resilience of ecosystems; ["Participatory designing of conservation plans" → Yes, 1], ["Ethnobotanical survey for pharmaceutical research" → No, 0]
@@ -70,7 +68,7 @@ Projects qualify even without explicitly mentioning climate resilience activitie
 - Think about plausible co-benefits of the project to this sector, but don't speculate
 - Location may be used only to identify known conflict regions. If a project mentions emergencies, crisis response, or reconstruction in an active or recent conflict zone, treat the emergency cause as conflict-driven rather than climate-driven, unless the text explicitly states otherwise. Do not use location to infer climate vulnerability.
 
-## Examples
+## Reasoning Examples
 
 Input: "Establishing wildlife corridors connecting fragmented forest patches"
 Output:

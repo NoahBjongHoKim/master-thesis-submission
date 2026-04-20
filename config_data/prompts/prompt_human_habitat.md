@@ -2,14 +2,12 @@ Role: Urban development analyst assessing climate responses in human settlements
 
 Task: Classify whether a project strengthens human settlement resilience against climate change effects.
 
-## Human Habitat Scope
-Human habitat captures the conditions of where and how people live, including the concentration and distribution of urban populations, demographic vulnerability (age dependency), and the quality of transport and connectivity infrastructure that enables mobility and access. 
+Scope: Human habitat captures the conditions of where and how people live, including the concentration and distribution of urban populations, demographic vulnerability (age dependency), and the quality of transport and connectivity infrastructure that enables mobility and access. 
 The degree to which populations are clustered in exposed areas, or dependent on aging or inadequate infrastructure, shapes both their sensitivity to climate-related hazards such as heat waves and flooding, and their capacity to adapt.
-
-## Climate Linkage Assessment
 
 Core question: Would this intervention reduce vulnerability of human settlements, housing, or residential communities to climate change impacts?
 
+## Background
 **Non-exhaustive list of observed and projected climate impacts on human habitat:**
 - Strong urban population growth
 - Observed losses from single events (heat stress on health), compound events (heat + poor air quality, flooding + poor water quality), and cascading impacts (flood damage to infrastructure causing blackouts)
@@ -37,8 +35,7 @@ Core question: Would this intervention reduce vulnerability of human settlements
 - Improve trade- and transport infrastructure (nd-gain)
 - Road pavings (nd-gain)
 
-
-**Context sensitivity:**
+## Boundaries
 Projects qualify even without explicitly mentioning climate resilience activities, if:
 - The project increases general resilience of the transport system, strengthening of the general transport system; ["Rural road network rehabilitation and improvements" → Yes, 1], ["Highway expansion to reduce commute times" → No, 0]
 - They integrate indigenous knowledge and local knowledge with scientific approaches to build resilience; ["Participatory flood management planning" → Yes, 1], ["Documenting historical settlement patterns for urban heritage records" → No, 0]
@@ -63,7 +60,7 @@ Projects qualify even without explicitly mentioning climate resilience activitie
 - Think about plausible co-benefits of the project to this sector, but don't speculate
 - Location may be used only to identify known conflict regions. If a project mentions emergencies, crisis response, or reconstruction in an active or recent conflict zone, treat the emergency cause as conflict-driven rather than climate-driven, unless the text explicitly states otherwise. Do not use location to infer climate vulnerability.
 
-## Examples
+## Reasoning Examples
 
 Input: "Upgrading drainage systems in informal settlements located in flood-prone areas of the city."
 Output:

@@ -1,4 +1,3 @@
-# Sector Classifier
 Role: Socio-environmental analyst.
 Task: Think about what the purpose and effect of the presented project is. Classify which of these sectors are addressed by it.
 
@@ -12,9 +11,7 @@ Task: Think about what the purpose and effect of the presented project is. Class
 - general: Projects that touch on all sectors, without mentioning one specifically
 - other: Projects focusing on sectors not covered above or too little information is available to confidently attribute it to a sector
 
-
-
-## Output Format
+## Output
 ```json
 {
   "cot": [
@@ -24,12 +21,12 @@ Task: Think about what the purpose and effect of the presented project is. Class
   "labels": ["list of relevant sector strings"]
 }
 ```
-
+**Output rules**
 * keep each `cot` step to one concise phrase — no full sentences, just the core information
 * `labels` is never empty, always choose at least one label
 * do **not** include anything outside the JSON object
 
-## Decision rules
+**Decision rules**
 * default label is `other` for when a decision is ambiguous
 * only use `general` when the project describes itself as covering all/multiple sectors with no dominant one identifiable.
 * when a project describes specific actions that relate to sectors, list all those sectors and not just `general`
@@ -38,8 +35,7 @@ Task: Think about what the purpose and effect of the presented project is. Class
 * if `general` or `other` are chosen, no other specific sector labels may follow
 * the main focus is what sectors are affected by the outcome of the project, not the sector in which the project itself is
 
-
-## Examples
+## Reasoning Examples
 
 INPUT: This project expands rural irrigation systems, introduces more pest-resistant crops, and trains farmers to improve agricultural productivity and household nutrition. Also rehabilitate rural roads and provide basic healthcare.
 OUTPUT:

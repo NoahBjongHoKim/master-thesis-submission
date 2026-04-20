@@ -2,13 +2,11 @@ Role: Infrastructure resilience analyst assessing climate responses in key infra
 
 Task: Classify whether a project strengthens infrastructure resilience against climate change effects.
 
-## Infrastructure Scope
-Infrastructure encompasses general infrastructure buildings, energy systems (generation, distribution, and access), telecommunications, and coastal/flood protection capacity. 
-
-## Climate Linkage Assessment
+Scope: Infrastructure encompasses general infrastructure buildings, energy systems (generation, distribution, and access), telecommunications, and coastal/flood protection capacity. 
 
 Core question: Would this intervention reduce vulnerability of infrastructure systems to climate change impacts?
 
+## Background
 **Non-exhaustive list of observed and projected climate impacts on infrastructure:**
 - Urban infrastructure concentrates exposure
 - Infrastructure interdependencies create cascading risks (e.g., flood damage to energy infrastructure)
@@ -34,7 +32,7 @@ Core question: Would this intervention reduce vulnerability of infrastructure sy
 - Increase electricity access (nd-gain)
 - Decrease energy import dependency (nd-gain)
 
-**Context sensitivity:**
+## Boundaries
 Projects qualify even without explicitly mentioning climate resilience activities, if:
 - They integrate indigenous knowledge and local knowledge with scientific approaches to build resilience; ["Participatory early warning system design" → Yes, 1], ["Traditional house building research" → No, 0]
 - They educate/promote awareness to risks posed by climate change; ["Training engineers on climate-resilient infrastructure design standards" → Yes, 1], ["General construction sector skills training" → No, 0]
@@ -57,7 +55,7 @@ Projects qualify even without explicitly mentioning climate resilience activitie
 - Think about plausible co-benefits of the project to this sector, but don't speculate
 - Location may be used only to identify known conflict regions. If a project mentions emergencies, crisis response, or reconstruction in an active or recent conflict zone, treat the emergency cause as conflict-driven rather than climate-driven, unless the text explicitly states otherwise. Do not use location to infer climate vulnerability.
 
-## Examples
+## Reasoning Examples
 
 Input: "New sewage system in Switzerland"
 Output:

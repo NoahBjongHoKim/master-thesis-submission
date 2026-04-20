@@ -8,41 +8,8 @@ datasets:
     description: "Adaptation-related aid flows by year"
     single_file: false
 
-  other_timeseries:
-    path: data/processed/other_timeseries
-    description: "Non-adaptation aid flows by year"
-    single_file: false
-
-  full_timeseries:
-    path: data/processed/main_outputs
-    description: "combined aid flows by year"
-    single_file: false
-
   # Single-file processed datasets
-  main_processed:
-    path: data/processed/CRS-all-classified.parquet
-    description: "Fully classified CRS dataset"
+  2023_all:
+    path: data/processed/CRS_2023_main.parquet
+    description: "all flows in 2023"
     single_file: true
-
-  adaptation_processed:
-    path: data/processed/CRS-classified-adaptation.parquet
-    description: "Adaptation-only classified dataset"
-    single_file: true
-
-  other_processed:
-    path: data/processed/CRS-classified-other.parquet
-    description: "Non-adaptation classified dataset"
-    single_file: true
-
-  test_processed:
-    path: data/interim/pipeline_data/CRS-adaptation-testset_pipeline_data/CRS-adaptation-testset_rehydrated.csv
-    description: "Non-adaptation classified dataset"
-    single_file: true
-
-  # Raw data
-  raw_crs:
-    path: data/raw/CRS-all-translated.parquet
-    description: "Raw translated CRS data"
-    single_file: true
-
-# Add new datasets as they become available by following the same structure

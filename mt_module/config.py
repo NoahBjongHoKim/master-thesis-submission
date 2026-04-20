@@ -17,6 +17,16 @@ EXTERNAL_DATA_DIR = DATA_DIR / "external"
 
 MODELS_DIR = PROJ_ROOT / "models"
 
+# ── External data ──────────────────────────────────────────────────────────────
+
+NDGAIN_ROOT = EXTERNAL_DATA_DIR / "nd_gain_countryindex_2025"
+
+# Standard adaptation sector columns used across all analysis scripts
+SECTORS: list[str] = [
+    "health", "water", "food", "infrastructure",
+    "human_habitat", "ecosystem", "other", "general",
+]
+
 REPORTS_DIR = PROJ_ROOT / "reports"
 FIGURES_DIR = REPORTS_DIR / "figures"
 

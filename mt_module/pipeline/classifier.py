@@ -379,6 +379,7 @@ async def process_batch_async(batch_df, system_prompt, id_column, project_text,
     # Separate dimensions by type so we know what to do per row
     label_dims = {k: v for k, v in CLASSIFICATION_DIMENSIONS.items() if v.type == 'label'}
     chain_dims = {k: v for k, v in CLASSIFICATION_DIMENSIONS.items() if v.type == 'prompt_chain'}
+    label_list_dims = {k: v for k, v in CLASSIFICATION_DIMENSIONS.items() if v.type == 'label_list'}
 
     async def process_row(client, row):
         row_id = row[id_column]
@@ -404,6 +405,29 @@ async def process_batch_async(batch_df, system_prompt, id_column, project_text,
             chain_result = await run_prompt_chain(client, semaphore, dim_config, user_text, row_id)
             row_result.update(chain_result)
 
+        # --- label_list dimensions (single call, store raw list) ---
+        for dim_name, dim_config in label_list_dims.items():
+            with open(dim_config.prompt_file, 'r') as f:
+                ll_prompt = f.read()
+            raw = await call_deepseek_api(client, semaphore, ll_prompt, user_text, row_id)
+            if raw is None:
+                row_result[dim_config.output_column] = []
+            elif isinstance(raw, dict) and "ERROR" in raw:
+                row_result[dim_config.output_column] = "ERROR"
+            else:
+                try:
+                    parsed = extract_json(raw)
+                    labels_raw = parsed.get(dim_config.output_field, [])
+                    if isinstance(labels_raw, list):
+                        row_result[dim_config.output_column] = [str(s).strip().lower() for s in labels_raw if s]
+                    elif labels_raw:
+                        row_result[dim_config.output_column] = [str(labels_raw).strip().lower()]
+                    else:
+                        row_result[dim_config.output_column] = []
+                except (json.JSONDecodeError, KeyError, ValueError) as e:
+                    logger.warning(f"[{row_id}] label_list parse failed: {e}. Storing empty list.")
+                    row_result[dim_config.output_column] = []
+
         return row_result
 
     async with httpx.AsyncClient(limits=limits) as client:
@@ -422,6 +446,9 @@ async def process_batch_async(batch_df, system_prompt, id_column, project_text,
             batch_df["_labels"] = [r.get("_labels", "") for r in results]
             for child_name in dim_config.children:
                 batch_df[f"{child_name}_reasoning"] = [r.get(f"{child_name}_reasoning", "") for r in results]
+
+    for dim_name, dim_config in label_list_dims.items():
+        batch_df[dim_config.output_column] = [r.get(dim_config.output_column, []) for r in results]
 
     logger.info(f"[Worker {pid}] Finished batch of {len(batch_df)} rows.")
     return batch_df

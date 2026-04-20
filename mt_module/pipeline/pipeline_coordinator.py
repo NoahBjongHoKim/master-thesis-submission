@@ -143,6 +143,7 @@ def run_single_file_pipeline(config: PipelineConfig, return_output_path: bool = 
     deduplicate.TEXT_COL = config.text_column
     deduplicate.PRE_CLASSIFIED_DIR = config.pre_classified_dir
     deduplicate.PRE_CLASSIFIED_CACHE_FILE = pre_classified_cache_file
+    deduplicate.PRE_CLASSIFIED_COLS = list(config.classification_dimensions.keys())
 
     merge.SOURCE_DIR = classified_batches_dir
     merge.FINAL_FILE = merged_classified_file

@@ -1,0 +1,27 @@
+\begin{table}[ht]
+\centering
+\small
+\caption{Top-3 sector labels for bilateral ODA projects with diverging classifier and Rio marker signals (2023). Panel A: classifier-flagged (any\_climate\_link=1) but Rio marker absent. Panel B: Rio marker present (ClimateAdaptation$\in\{1,2\}$) but not classifier-flagged. Share = fraction of projects in the group carrying that sector label.}
+\label{tab:mismatch}
+\begin{tabular}{l r r l l l}
+\toprule
+Group & $n$ & USD (billion) & Sector 1 & Sector 2 & Sector 3 \\
+\midrule
+\multicolumn{5}{l}{\textit{Panel A: Classifier-flagged (any\_climate\_link=1), Rio marker absent (ClimateAdaptation=0 or missing)}} \\
+\midrule
+Donor: United States & 3,407 & 6.47 & health 62\% & food 28\% & human\_habitat 18\% \\
+Donor: France & 1,799 & 2.67 & health 64\% & water 22\% & food 22\% \\
+Donor: Saudi Arabia & 47 & 1.54 & health 66\% & water 43\% & food 23\% \\
+Donor: Japan & 378 & 8.99 & health 65\% & food 34\% & human\_habitat 27\% \\
+Recipient: India & 413 & 7.22 & health 41\% & other 28\% & human\_habitat 27\% \\
+\midrule
+\multicolumn{5}{l}{\textit{Panel B: Rio marker present (ClimateAdaptation$\in\{1,2\}$), not classifier-flagged (any\_climate\_link=0)}} \\
+\midrule
+Donor: Netherlands & 62 & 0.85 & other 50\% & general 18\% & health 13\% \\
+Donor: Australia & 4,095 & 0.70 & other 80\% & general 9\% & infrastructure 8\% \\
+Recipient: South Sudan & 97 & 0.03 & other 81\% & food 9\% & health 8\% \\
+Recipient: Afghanistan & 54 & 0.28 & — & — & — \\
+Recipient: Iraq & 65 & 0.07 & other 80\% & general 8\% & food 6\% \\
+\bottomrule
+\end{tabular}
+\end{table}

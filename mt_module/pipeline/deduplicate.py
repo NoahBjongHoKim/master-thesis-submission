@@ -22,6 +22,7 @@ EVALUATION_COL = ""
 PRE_CLASSIFIED_DIR = None
 
 # The classification columns to extract from pre-classified files
+# Set by pipeline_coordinator based on classification_dimensions keys
 PRE_CLASSIFIED_COLS = ["health", "food", "water", "ecosystem", "infrastructure", "human_habitat", "other", "general"]
 
 # Dictionary of columns and values to filter OUT (exclude from classification)

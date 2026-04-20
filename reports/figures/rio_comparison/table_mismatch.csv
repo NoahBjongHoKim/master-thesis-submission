@@ -1,0 +1,11 @@
+Group,n_projects,usd_committed_bn,sector_1,sector_2,sector_3
+Donor: United States,3407,6.47,health 62%,food 28%,human_habitat 18%
+Donor: France,1799,2.67,health 64%,water 22%,food 22%
+Donor: Saudi Arabia,47,1.54,health 66%,water 43%,food 23%
+Donor: Japan,378,8.99,health 65%,food 34%,human_habitat 27%
+Recipient: India,413,7.22,health 41%,other 28%,human_habitat 27%
+Donor: Netherlands,62,0.85,other 50%,general 18%,health 13%
+Donor: Australia,4095,0.7,other 80%,general 9%,infrastructure 8%
+Recipient: South Sudan,97,0.03,other 81%,food 9%,health 8%
+Recipient: Afghanistan,54,0.28,—,—,—
+Recipient: Iraq,65,0.07,other 80%,general 8%,food 6%

@@ -282,24 +282,30 @@ def evaluate_prompt_chain_dimension(df, dim_name, dim_config, true_col_prefix, p
         results['_hamming_loss'] = None
 
     # --- micro-averaged metrics across all children ---
-    # Aggregate TP, FP, FN across all child sectors
+    # Aggregate TP, FP, FN across all child sectors directly from confusion matrices.
+    def _sector_tp(child_result):
+        """Extract TP for the positive class from the confusion matrix."""
+        cm = child_result.get('confusion_matrix')
+        labels = child_result.get('labels', [])
+        if cm is None or 1 not in labels:
+            return 0
+        pos_idx = list(labels).index(1)
+        return int(cm[pos_idx][pos_idx])
+
     total_tp = sum(
-        int(((results[child]['report'].get(1, {}) or results[child]['report'].get('1', {})).get('support', 0) *
-             (results[child]['report'].get(1, {}) or results[child]['report'].get('1', {})).get('recall', 0)))
+        _sector_tp(results[child])
         for child in dim_config.children
-        if child in results and results[child] is not None and 'report' in results[child]
+        if child in results and results[child] is not None and 'confusion_matrix' in results[child]
     )
     total_fp = sum(
-        results[child]['n_positive_pred'] - int(((results[child]['report'].get(1, {}) or results[child]['report'].get('1', {})).get('support', 0) *
-             (results[child]['report'].get(1, {}) or results[child]['report'].get('1', {})).get('recall', 0)))
+        results[child]['n_positive_pred'] - _sector_tp(results[child])
         for child in dim_config.children
-        if child in results and results[child] is not None and 'report' in results[child]
+        if child in results and results[child] is not None and 'confusion_matrix' in results[child]
     )
     total_fn = sum(
-        results[child]['n_positive_true'] - int(((results[child]['report'].get(1, {}) or results[child]['report'].get('1', {})).get('support', 0) *
-             (results[child]['report'].get(1, {}) or results[child]['report'].get('1', {})).get('recall', 0)))
+        results[child]['n_positive_true'] - _sector_tp(results[child])
         for child in dim_config.children
-        if child in results and results[child] is not None and 'report' in results[child]
+        if child in results and results[child] is not None and 'confusion_matrix' in results[child]
     )
 
     micro_precision = total_tp / (total_tp + total_fp) if (total_tp + total_fp) > 0 else 0.0

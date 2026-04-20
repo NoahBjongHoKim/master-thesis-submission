@@ -56,32 +56,56 @@ def get_colors(palette: str = 'categorical') -> list:
     Get color palette from style config.
 
     Args:
-        palette: Name of color palette ('categorical', 'sequential', 'diverging')
+        palette: Name of color palette ('categorical', 'blues', 'sequential', 'diverging',
+                 'primary', 'secondary', 'accent', 'bilateral', 'multilateral', ...)
 
     Returns:
-        List of color values or colormap name
+        List of color values or a single color string
     """
     config = load_style_config()
     colors = config.get('colors', {})
 
     if palette in colors:
-        return colors[palette]
+        value = colors[palette]
+        # Wrap scalars in a list so callers can always iterate
+        return value if isinstance(value, list) else [value]
 
     # Fallback
-    return ['#264653', '#2A9D8F', '#E9C46A', '#F4A261', '#E76F51']
+    return ['#2166AC', '#4A90C4', '#6AAFD6', '#F07D00', '#F5A84B']
+
+
+def get_color(name: str) -> str:
+    """
+    Get a single named color from the style config.
+
+    Args:
+        name: Color key ('primary', 'secondary', 'accent', 'bilateral', 'multilateral', ...)
+
+    Returns:
+        Hex color string
+    """
+    config = load_style_config()
+    colors = config.get('colors', {})
+    value = colors.get(name)
+    if isinstance(value, list):
+        return value[0]
+    return value or '#2166AC'
 
 
 def apply_matplotlib_style():
     """Apply matplotlib rcParams from style config."""
     config = load_style_config()
 
-    # Font settings
+    # Font settings — try primary family, fall back to fallback list
     fonts = config.get('fonts', {})
-    plt.rcParams['font.family'] = fonts.get('family', 'sans-serif')
+    primary_family = fonts.get('family', 'sans-serif')
+    fallback = fonts.get('fallback', ['sans-serif'])
+    plt.rcParams['font.family'] = 'sans-serif'
+    plt.rcParams['font.sans-serif'] = [primary_family] + fallback
     plt.rcParams['font.size'] = fonts.get('tick_size', 10)
-    plt.rcParams['axes.titlesize'] = fonts.get('title_size', 16)
-    plt.rcParams['axes.labelsize'] = fonts.get('label_size', 12)
-    plt.rcParams['legend.fontsize'] = fonts.get('legend_size', 10)
+    plt.rcParams['axes.titlesize'] = fonts.get('title_size', 14)
+    plt.rcParams['axes.labelsize'] = fonts.get('label_size', 11)
+    plt.rcParams['legend.fontsize'] = fonts.get('legend_size', 9)
 
     # Figure settings
     figure = config.get('figure', {})

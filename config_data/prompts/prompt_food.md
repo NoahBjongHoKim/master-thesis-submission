@@ -2,14 +2,12 @@
 
 **Task: Classify whether a project strengthens food system resilience against climate change effects.**
 
-## Food System Scope
-The food system encompasses "agriculture, forestry, fisheries and aquaculture" across the full chain: production, processing, storage, distribution, and access/consumption.
+Scope: The food system encompasses "agriculture, forestry, fisheries and aquaculture" across the full chain: production, processing, storage, distribution, and access/consumption.
 Climate change affects the food system through impacts on "food availability, access, utilisation and stability".
-
-## Climate Linkage Assessment
 
 Core question: Would this intervention reduce vulnerability to climate change impacts on food production, supply, or access?
 
+## Background
 **Non-exhaustive list of observed and projected climate impacts on food systems:**
 - slowing growth of agricultural productivity in mid and low latitudes
 - Crop yields compromised by methane emissions through increasing temperatures and surface ozone concentrations
@@ -42,7 +40,7 @@ Core question: Would this intervention reduce vulnerability to climate change im
 - Sustainable cooking techniques like biochar or self-made methane
 - Decrease food import dependency (nd-gain)
 
-**Context sensitivity:**
+## Boundaries
 Projects qualify even without explicitly mentioning climate resilience activities, if:
 - The project increases general resilience in food supply, e.g. improving food security or increasing self-reliance; ["National food security strategy reducing import dependency" → Yes, 1], ["Export certification program for food producers" → No, 0]
 - Small-scale farmers and fishing communities are inherently climate-vulnerable; rural development projects specifically targeting these groups qualify even without explicit climate language; ["Livelihood support program for smallholder farmers" → Yes, 1], ["Agricultural subsidy program for large commercial farms" → No, 0]
@@ -68,7 +66,7 @@ Projects qualify even without explicitly mentioning climate resilience activitie
 - Location may be used only to identify known conflict regions. If a project mentions emergencies, crisis response, or reconstruction in an active or recent conflict zone, treat the emergency cause as conflict-driven rather than climate-driven, unless the text explicitly states otherwise. Do not use location to infer climate vulnerability.
 
 
-## Examples
+## Reasoning Examples
 
 Input: "Strengthen the rural agriculture sector through insurance schemes in Switzerland"
 Output:

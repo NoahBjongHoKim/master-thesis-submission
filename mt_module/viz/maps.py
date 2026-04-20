@@ -5,6 +5,7 @@ from typing import Literal, Optional
 
 import geopandas as gpd
 import matplotlib.colors as mcolors
+import matplotlib.patches as mpatches
 import matplotlib.pyplot as plt
 import polars as pl
 import yaml
@@ -21,12 +22,28 @@ SHAPEFILE = (
     / "ne_110m_admin_0_countries.shp"
 )
 RECIPIENT_MAPPING_FILE = PROJ_ROOT / "config_analysis" / "recipient_country_mapping.yaml"
-DONOR_MAPPING_FILE = PROJ_ROOT / "config_analysis" / "donor_mapping.yaml"
+DONOR_MAPPING_FILE     = PROJ_ROOT / "config_analysis" / "donor_mapping.yaml"
 
 # ISO_A3 column in the Natural Earth shapefile
 _ISO_COL = "ISO_A3"
 
 ScaleType = Literal["log", "linear"]
+
+# OECD Bi_Multi codes → broad category
+# 1  = bilateral
+# 3  = bilateral / public-private
+# 4  = multilateral (intergovernmental)
+# 6  = private (foundations, NGOs, lotteries)
+# 7  = bilateral earmarked to multilateral
+# 8  = bilateral – private funds mobilised
+BI_MULTI_BILATERAL    = {1, 3, 7, 8}
+BI_MULTI_MULTILATERAL = {4}
+BI_MULTI_PRIVATE      = {6}
+
+# EU Institutions report as Bi_Multi=1 (bilateral) but have no country polygon.
+# They are kept in the bilateral aggregates but shown in a sidebar on the map.
+EU_DONOR_NAME = "EU Institutions"
+
 
 # ── Mapping helpers ────────────────────────────────────────────────────────────
 
@@ -68,13 +85,17 @@ def _load_recipient_mapping() -> tuple[dict[str, str], dict[str, list[str]], set
     return _recipient_cache
 
 
-def _load_donor_mapping() -> tuple[dict[str, str], set[str]]:
+def _load_donor_mapping() -> dict[str, str]:
     """
-    Load donor-to-ISO3 mapping from YAML (cached after first load).
+    Load donor-name-to-ISO3 mapping from YAML (cached after first load).
+
+    Only sovereign-country donors are in this file; it is used solely to
+    convert a DonorName to its ISO3 code for choropleth colouring.
+    Classification (bilateral / multilateral / private) now comes from the
+    OECD Bi_Multi column, not from this mapping.
 
     Returns:
-        countries:    {DonorName -> ISO3}  (bilateral donors)
-        multilateral: set of multilateral institution names (skip in maps)
+        {DonorName -> ISO3}
     """
     global _donor_cache
     if _donor_cache is not None:
@@ -84,8 +105,7 @@ def _load_donor_mapping() -> tuple[dict[str, str], set[str]]:
         cfg = yaml.safe_load(f)
 
     countries: dict[str, str] = cfg.get("countries", {})
-    multilateral: set[str] = set(cfg.get("multilateral", []))
-    _donor_cache = (countries, multilateral)
+    _donor_cache = countries
     return _donor_cache
 
 
@@ -100,6 +120,21 @@ def _name_to_iso3s(
     if regions and name in regions:
         return regions[name]
     return []
+
+
+def _bi_multi_category(code) -> str:
+    """Return 'bilateral', 'multilateral', 'private', or 'unknown'."""
+    try:
+        c = int(code)
+    except (TypeError, ValueError):
+        return "unknown"
+    if c in BI_MULTI_BILATERAL:
+        return "bilateral"
+    if c in BI_MULTI_MULTILATERAL:
+        return "multilateral"
+    if c in BI_MULTI_PRIVATE:
+        return "private"
+    return "unknown"
 
 
 # ── Aggregation functions ─────────────────────────────────────────────────────
@@ -149,129 +184,187 @@ build_country_counts = build_recipient_counts
 def build_donor_counts(
     df: pl.DataFrame,
     donor_col: str = "DonorName",
-    value_col: str = "USD_Disbursement",
+    bi_multi_col: str = "Bi_Multi",
     sector_cols: Optional[list[str]] = None,
-) -> dict[str, float]:
+) -> tuple[dict[str, float], dict[str, float]]:
     """
-    Count projects per donor ISO3 code (bilateral donors only).
+    Count projects per donor ISO3 code for bilateral donors (OECD Bi_Multi ∈ {1,3,7,8}).
 
-    A project is counted when at least one sector column is flagged (== 1).
-    Multilateral institutions are excluded from the map counts.
+    EU Institutions are included in the bilateral total but cannot be placed on
+    the choropleth (no country polygon); they are returned separately so the
+    caller can render a sidebar annotation.
 
     Args:
-        df:          DataFrame with donor and sector columns.
-        donor_col:   Column holding donor names.
-        value_col:   Not used here — see build_donor_disbursements for amounts.
-        sector_cols: Binary sector columns; defaults to all eight sectors.
+        df:           DataFrame with donor, Bi_Multi, and sector columns.
+        donor_col:    Column holding donor names.
+        bi_multi_col: OECD flow-type column (integer codes).
+        sector_cols:  Binary sector columns; defaults to all eight sectors.
 
     Returns:
-        {ISO3: project_count (int)} — bilateral donors only.
+        country_counts: {ISO3: project_count}  — mappable sovereign donors
+        eu_counts:      {"EU Institutions": project_count}  — sidebar entry
     """
     if sector_cols is None:
         sector_cols = ["health", "water", "food", "infrastructure",
                        "human_habitat", "ecosystem", "other", "general"]
 
-    countries, _ = _load_donor_mapping()
+    iso3_map = _load_donor_mapping()
 
-    # A row counts if at least one sector is flagged
     existing = [c for c in sector_cols if c in df.columns]
     any_sector = pl.any_horizontal(*[pl.col(c) == 1 for c in existing])
-    subset = df.filter(any_sector).select(donor_col)
+    subset = df.filter(any_sector).select([donor_col, bi_multi_col])
 
-    counts: dict[str, float] = {}
-    for (donor,) in subset.iter_rows():
+    country_counts: dict[str, float] = {}
+    eu_counts: dict[str, float] = {}
+
+    for donor, bm in subset.iter_rows():
         name = str(donor).strip() if donor is not None else ""
-        iso3s = _name_to_iso3s(name, countries)
-        if not iso3s:
+        if _bi_multi_category(bm) != "bilateral":
             continue
-        for code in iso3s:
-            counts[code] = counts.get(code, 0.0) + 1.0
+        if name == EU_DONOR_NAME:
+            eu_counts[name] = eu_counts.get(name, 0.0) + 1.0
+            continue
+        iso3 = iso3_map.get(name)
+        if iso3:
+            country_counts[iso3] = country_counts.get(iso3, 0.0) + 1.0
 
-    return counts
+    return country_counts, eu_counts
 
 
 def build_donor_disbursements(
     df: pl.DataFrame,
     donor_col: str = "DonorName",
     value_col: str = "USD_Disbursement",
+    bi_multi_col: str = "Bi_Multi",
     sector_cols: Optional[list[str]] = None,
-) -> dict[str, float]:
+) -> tuple[dict[str, float], dict[str, float]]:
     """
-    Sum total disbursements per donor ISO3 code (bilateral donors only).
+    Sum total disbursements per donor ISO3 code for bilateral donors.
 
     Args:
-        df:          DataFrame with donor, disbursement, and sector columns.
-        donor_col:   Column holding donor names.
-        value_col:   Column with disbursement amounts.
-        sector_cols: Binary sector columns; defaults to all eight sectors.
+        df:           DataFrame with donor, disbursement, Bi_Multi, and sector columns.
+        donor_col:    Column holding donor names.
+        value_col:    Column with disbursement amounts.
+        bi_multi_col: OECD flow-type column.
+        sector_cols:  Binary sector columns; defaults to all eight sectors.
 
     Returns:
-        {ISO3: total_disbursement (float)} — bilateral donors only.
+        country_disb: {ISO3: total_disbursement}  — mappable sovereign donors
+        eu_disb:      {"EU Institutions": total_disbursement}  — sidebar entry
     """
     if sector_cols is None:
         sector_cols = ["health", "water", "food", "infrastructure",
                        "human_habitat", "ecosystem", "other", "general"]
 
-    countries, _ = _load_donor_mapping()
+    iso3_map = _load_donor_mapping()
 
     existing = [c for c in sector_cols if c in df.columns]
     any_sector = pl.any_horizontal(*[pl.col(c) == 1 for c in existing])
-    subset = df.filter(any_sector).select([donor_col, value_col])
+    subset = df.filter(any_sector).select([donor_col, value_col, bi_multi_col])
 
-    disbursements: dict[str, float] = {}
-    for donor, amount in subset.iter_rows():
+    country_disb: dict[str, float] = {}
+    eu_disb: dict[str, float] = {}
+
+    for donor, amount, bm in subset.iter_rows():
         name = str(donor).strip() if donor is not None else ""
-        iso3s = _name_to_iso3s(name, countries)
-        if not iso3s:
+        val  = float(amount) if amount is not None else 0.0
+        if _bi_multi_category(bm) != "bilateral":
             continue
-        value = float(amount) if amount is not None else 0.0
-        for code in iso3s:
-            disbursements[code] = disbursements.get(code, 0.0) + value
+        if name == EU_DONOR_NAME:
+            eu_disb[name] = eu_disb.get(name, 0.0) + val
+            continue
+        iso3 = iso3_map.get(name)
+        if iso3:
+            country_disb[iso3] = country_disb.get(iso3, 0.0) + val
 
-    return disbursements
+    return country_disb, eu_disb
 
 
 def build_multilateral_counts(
     df: pl.DataFrame,
     donor_col: str = "DonorName",
     value_col: str = "USD_Disbursement",
+    bi_multi_col: str = "Bi_Multi",
     sector_cols: Optional[list[str]] = None,
 ) -> tuple[dict[str, int], dict[str, float]]:
     """
-    Count projects and sum disbursements per multilateral institution.
+    Count projects and sum disbursements per multilateral institution
+    (OECD Bi_Multi == 4).
 
-    A project is counted when at least one sector column is flagged (== 1).
-    Bilateral (country) donors are excluded.
+    Private donors (Bi_Multi == 6) are excluded; use build_private_counts()
+    for those.
 
     Args:
-        df:          DataFrame with donor, disbursement, and sector columns.
-        donor_col:   Column holding donor names.
-        value_col:   Column with disbursement amounts.
-        sector_cols: Binary sector columns; defaults to all eight sectors.
+        df:           DataFrame with donor, disbursement, Bi_Multi, and sector columns.
+        donor_col:    Column holding donor names.
+        value_col:    Column with disbursement amounts.
+        bi_multi_col: OECD flow-type column.
+        sector_cols:  Binary sector columns; defaults to all eight sectors.
 
     Returns:
-        projects:     {institution_name: project_count}
-        disbursements:{institution_name: total_usd}
+        projects:      {institution_name: project_count}
+        disbursements: {institution_name: total_usd}
     """
     if sector_cols is None:
         sector_cols = ["health", "water", "food", "infrastructure",
                        "human_habitat", "ecosystem", "other", "general"]
 
-    countries, multilateral = _load_donor_mapping()
-
     existing = [c for c in sector_cols if c in df.columns]
     any_sector = pl.any_horizontal(*[pl.col(c) == 1 for c in existing])
-    subset = df.filter(any_sector).select([donor_col, value_col])
+    subset = df.filter(any_sector).select([donor_col, value_col, bi_multi_col])
 
     projects: dict[str, int] = {}
     disbursements: dict[str, float] = {}
 
-    for donor, amount in subset.iter_rows():
-        name = str(donor).strip() if donor is not None else ""
-        if name not in multilateral:
+    for donor, amount, bm in subset.iter_rows():
+        if _bi_multi_category(bm) != "multilateral":
             continue
-        val = float(amount) if amount is not None else 0.0
-        projects[name] = projects.get(name, 0) + 1
+        name = str(donor).strip() if donor is not None else ""
+        val  = float(amount) if amount is not None else 0.0
+        projects[name]      = projects.get(name, 0) + 1
+        disbursements[name] = disbursements.get(name, 0.0) + val
+
+    return projects, disbursements
+
+
+def build_private_counts(
+    df: pl.DataFrame,
+    donor_col: str = "DonorName",
+    value_col: str = "USD_Disbursement",
+    bi_multi_col: str = "Bi_Multi",
+    sector_cols: Optional[list[str]] = None,
+) -> tuple[dict[str, int], dict[str, float]]:
+    """
+    Count projects and sum disbursements per private donor (Bi_Multi == 6).
+
+    Args:
+        df:           DataFrame with donor, disbursement, Bi_Multi, and sector columns.
+        donor_col:    Column holding donor names.
+        value_col:    Column with disbursement amounts.
+        bi_multi_col: OECD flow-type column.
+        sector_cols:  Binary sector columns; defaults to all eight sectors.
+
+    Returns:
+        projects:      {institution_name: project_count}
+        disbursements: {institution_name: total_usd}
+    """
+    if sector_cols is None:
+        sector_cols = ["health", "water", "food", "infrastructure",
+                       "human_habitat", "ecosystem", "other", "general"]
+
+    existing = [c for c in sector_cols if c in df.columns]
+    any_sector = pl.any_horizontal(*[pl.col(c) == 1 for c in existing])
+    subset = df.filter(any_sector).select([donor_col, value_col, bi_multi_col])
+
+    projects: dict[str, int] = {}
+    disbursements: dict[str, float] = {}
+
+    for donor, amount, bm in subset.iter_rows():
+        if _bi_multi_category(bm) != "private":
+            continue
+        name = str(donor).strip() if donor is not None else ""
+        val  = float(amount) if amount is not None else 0.0
+        projects[name]      = projects.get(name, 0) + 1
         disbursements[name] = disbursements.get(name, 0.0) + val
 
     return projects, disbursements
@@ -281,69 +374,60 @@ def compute_bilateral_multilateral_share(
     df: pl.DataFrame,
     donor_col: str = "DonorName",
     value_col: str = "USD_Disbursement",
+    bi_multi_col: str = "Bi_Multi",
     sector_cols: Optional[list[str]] = None,
 ) -> dict:
     """
-    Compute the share of bilateral vs. multilateral aid in the dataset.
+    Compute the share of bilateral / multilateral / private aid.
 
-    A project is counted when at least one sector column is flagged (== 1).
+    Uses the OECD Bi_Multi column directly:
+      bilateral    — codes 1, 3, 7, 8  (includes EU Institutions)
+      multilateral — code 4
+      private      — code 6
+      unknown      — null or unrecognised
+
+    A row is included when at least one sector column is flagged (== 1).
 
     Args:
-        df:          DataFrame with donor, disbursement, and sector columns.
-        donor_col:   Column holding donor names.
-        value_col:   Column with disbursement amounts.
-        sector_cols: Binary sector columns; defaults to all eight sectors.
+        df:           DataFrame with donor, disbursement, Bi_Multi, and sector columns.
+        donor_col:    Column holding donor names.
+        value_col:    Column with disbursement amounts.
+        bi_multi_col: OECD flow-type column.
+        sector_cols:  Binary sector columns; defaults to all eight sectors.
 
     Returns:
-        dict with keys:
-          bilateral_projects, multilateral_projects, unknown_projects,
-          bilateral_disbursement, multilateral_disbursement, unknown_disbursement,
-          bilateral_project_share, multilateral_project_share,
-          bilateral_disbursement_share, multilateral_disbursement_share
+        dict with keys for each category:
+          {category}_projects, {category}_disbursement, {category}_{metric}_share
+          plus total_projects, total_disbursement.
     """
     if sector_cols is None:
         sector_cols = ["health", "water", "food", "infrastructure",
                        "human_habitat", "ecosystem", "other", "general"]
 
-    countries, multilateral = _load_donor_mapping()
-
     existing = [c for c in sector_cols if c in df.columns]
     any_sector = pl.any_horizontal(*[pl.col(c) == 1 for c in existing])
-    subset = df.filter(any_sector).select([donor_col, value_col])
+    subset = df.filter(any_sector).select([donor_col, value_col, bi_multi_col])
 
-    bil_proj = mul_proj = unk_proj = 0
-    bil_disb = mul_disb = unk_disb = 0.0
+    counts = {"bilateral": 0, "multilateral": 0, "private": 0, "unknown": 0}
+    disbs  = {"bilateral": 0.0, "multilateral": 0.0, "private": 0.0, "unknown": 0.0}
 
-    for donor, amount in subset.iter_rows():
-        name = str(donor).strip() if donor is not None else ""
+    for _donor, amount, bm in subset.iter_rows():
+        cat = _bi_multi_category(bm)
         val = float(amount) if amount is not None else 0.0
-        if name in countries:
-            bil_proj += 1
-            bil_disb += val
-        elif name in multilateral:
-            mul_proj += 1
-            mul_disb += val
-        else:
-            unk_proj += 1
-            unk_disb += val
+        counts[cat] += 1
+        disbs[cat]  += val
 
-    total_proj = bil_proj + mul_proj + unk_proj
-    total_disb = bil_disb + mul_disb + unk_disb
+    total_proj = sum(counts.values())
+    total_disb = sum(disbs.values())
 
-    return {
-        "bilateral_projects": bil_proj,
-        "multilateral_projects": mul_proj,
-        "unknown_projects": unk_proj,
-        "total_projects": total_proj,
-        "bilateral_disbursement": bil_disb,
-        "multilateral_disbursement": mul_disb,
-        "unknown_disbursement": unk_disb,
-        "total_disbursement": total_disb,
-        "bilateral_project_share": bil_proj / total_proj if total_proj else 0.0,
-        "multilateral_project_share": mul_proj / total_proj if total_proj else 0.0,
-        "bilateral_disbursement_share": bil_disb / total_disb if total_disb else 0.0,
-        "multilateral_disbursement_share": mul_disb / total_disb if total_disb else 0.0,
-    }
+    result = {"total_projects": total_proj, "total_disbursement": total_disb}
+    for cat in ("bilateral", "multilateral", "private", "unknown"):
+        result[f"{cat}_projects"]            = counts[cat]
+        result[f"{cat}_disbursement"]        = disbs[cat]
+        result[f"{cat}_project_share"]       = counts[cat] / total_proj if total_proj else 0.0
+        result[f"{cat}_disbursement_share"]  = disbs[cat]  / total_disb if total_disb else 0.0
+
+    return result
 
 
 # ── Internal choropleth helper ────────────────────────────────────────────────
@@ -359,7 +443,13 @@ def _choropleth(
     edge_color: str,
 ) -> plt.Axes:
     world = gpd.read_file(SHAPEFILE)
-    world["_count"] = world[_ISO_COL].map(counts).fillna(0.0)
+    # Natural Earth uses -99 for ISO_A3 on some countries with overseas territories
+    # (e.g. France, Norway). Fall back to ISO_A3_EH which is always populated.
+    world["_iso"] = world.apply(
+        lambda r: r["ISO_A3_EH"] if r[_ISO_COL] == "-99" and "ISO_A3_EH" in r.index else r[_ISO_COL],
+        axis=1,
+    )
+    world["_count"] = world["_iso"].map(counts).fillna(0.0)
 
     # Countries with no data
     world[world["_count"] == 0].plot(
@@ -399,6 +489,42 @@ def _choropleth(
     return ax
 
 
+def _draw_extra_bodies_box(
+    extra_bodies: dict[str, float],
+    legend_label: str,
+    ax_inset: plt.Axes,
+    cmap: str,
+    norm,
+    edge_color: str,
+) -> None:
+    """
+    Draw a labelled inset box listing extra bodies (e.g. EU Institutions)
+    that cannot be shown on the choropleth, colour-coded by the same scale.
+    """
+    ax_inset.set_xlim(0, 1)
+    ax_inset.set_ylim(0, len(extra_bodies) + 0.5)
+    ax_inset.axis("off")
+    ax_inset.set_title("Supranational\nbodies", fontsize=8, pad=4)
+
+    colormap = plt.get_cmap(cmap)
+
+    for i, (name, value) in enumerate(
+        sorted(extra_bodies.items(), key=lambda x: x[1], reverse=True)
+    ):
+        color = colormap(norm(max(value, 1)))
+        rect = mpatches.FancyBboxPatch(
+            (0.05, i + 0.1), 0.9, 0.75,
+            boxstyle="round,pad=0.02",
+            facecolor=color, edgecolor=edge_color, linewidth=0.5,
+        )
+        ax_inset.add_patch(rect)
+        ax_inset.text(
+            0.5, i + 0.47,
+            f"{name}\n{value:,.0f} {legend_label}",
+            ha="center", va="center", fontsize=7, wrap=True,
+        )
+
+
 # ── Public plot functions ──────────────────────────────────────────────────────
 
 @apply_style
@@ -425,12 +551,6 @@ def plot_recipient_world_map(
 
     Returns:
         Matplotlib axes object.
-
-    Example:
-        >>> counts = build_recipient_counts(df, sector='health')
-        >>> fig, ax = plt.subplots(figsize=(16, 9))
-        >>> plot_recipient_world_map(counts, title='Health recipients', ax=ax)
-        >>> plt.show()
     """
     config = get_style_config()
     figsize = config.get("figure", {}).get("figsize", [16, 9])
@@ -453,9 +573,14 @@ def plot_donor_world_map(
     cmap: str = "Blues",
     no_data_color: str = "#e8e8e8",
     edge_color: str = "#aaaaaa",
+    extra_bodies: Optional[dict[str, float]] = None,
 ) -> plt.Axes:
     """
     Render a choropleth world map of bilateral aid donor countries.
+
+    Donors that have no country polygon (e.g. EU Institutions) can be passed
+    via ``extra_bodies`` and are displayed in a small annotated sidebar box
+    colour-coded on the same scale as the main map.
 
     Args:
         counts:        {ISO3: value} from build_donor_counts() or
@@ -463,26 +588,39 @@ def plot_donor_world_map(
         title:         Map title.
         ax:            Matplotlib axes to draw on (creates new figure if None).
         scale:         ``"log"`` (default) or ``"linear"`` colour scale.
-        legend_label:  Label for the colour bar (e.g. "Projects" or "USD").
+        legend_label:  Label for the colour bar.
         cmap:          Matplotlib colormap name.
         no_data_color: Fill colour for non-donor countries.
         edge_color:    Country border colour.
+        extra_bodies:  {name: value} for unmappable donors shown in sidebar.
 
     Returns:
-        Matplotlib axes object.
-
-    Example:
-        >>> counts = build_donor_counts(df)
-        >>> fig, ax = plt.subplots(figsize=(16, 9))
-        >>> plot_donor_world_map(counts, title='Donor countries', ax=ax)
-        >>> plt.show()
+        Matplotlib axes object (the main map axes).
     """
     config = get_style_config()
     figsize = config.get("figure", {}).get("figsize", [16, 9])
-    if ax is None:
-        _, ax = plt.subplots(figsize=figsize)
 
-    return _choropleth(
-        counts, title, legend_label,
-        scale, ax, cmap, no_data_color, edge_color,
-    )
+    if extra_bodies:
+        # Build figure manually so we can add an inset axes for the sidebar
+        fig = plt.figure(figsize=figsize)
+        ax = fig.add_axes([0.0, 0.0, 0.88, 1.0])   # main map
+        ax_inset = fig.add_axes([0.88, 0.35, 0.11, 0.30])  # sidebar
+    else:
+        if ax is None:
+            _, ax = plt.subplots(figsize=figsize)
+        ax_inset = None
+
+    _choropleth(counts, title, legend_label, scale, ax, cmap, no_data_color, edge_color)
+
+    if extra_bodies and ax_inset is not None:
+        all_vals = list(counts.values()) + list(extra_bodies.values())
+        vmin = max(min(all_vals, default=1), 1)
+        vmax = max(max(all_vals, default=2), 2)
+        if scale == "log":
+            norm = mcolors.LogNorm(vmin=vmin, vmax=vmax)
+        else:
+            norm = mcolors.Normalize(vmin=0, vmax=vmax)
+
+        _draw_extra_bodies_box(extra_bodies, legend_label, ax_inset, cmap, norm, edge_color)
+
+    return ax

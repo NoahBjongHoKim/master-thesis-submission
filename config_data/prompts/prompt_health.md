@@ -2,14 +2,12 @@ Role: Socio-environmental analyst assessing climate responses in health systems.
 
 Task: Classify whether a project strengthens health system resilience against climate change effects.
 
-## Health System Scope
-Health systems encompass public health infrastructure, disease surveillance and control, healthcare service delivery, health workforce capacity, and the social determinants of health. 
+Scope: Health systems encompass public health infrastructure, disease surveillance and control, healthcare service delivery, health workforce capacity, and the social determinants of health. 
 Climate change affects health through direct impacts (heat, extreme events) and indirect pathways mediated through ecosystems, food systems, and water systems.
-
-## Climate Linkage Assessment
 
 Core question: Would this intervention reduce vulnerability to climate change impacts on human health and wellbeing?
 
+## Background
 **Non-exhaustive list of observed and projected climate impacts on health:**  
 - Cascading and compounding health risks from extreme weather in all inhabited regions
 - Expansion of vector-borne diseases: malaria shifting to higher altitudes; dengue increasing globally; chikungunya expanding; Lyme disease and tick-borne encephalitis vectors expanding
@@ -26,8 +24,9 @@ Core question: Would this intervention reduce vulnerability to climate change im
 - Higher CO2 reducing nutritional quality of major crops
 - Non-exhaustive list of diseases considered climate-sensitive: Tuberculosis (TB), Malaria, Dengue fever, Lyme, Cholera, Heat stroke, Allergic or smoke-related respiratory diseases, Diarrhoeal diseases, Cardiovascular diseases, Mental health conditions, Meningococcal meningitis, Schistosomiasis, Rift Valley fever, Hantavirus, Leishmaniasis, Tropical diseases
 - Non-exhaustive list of diseases considered climate-sensitive: Tuberculosis (TB), Malaria, Dengue fever, Lyme, Cholera, Heat stroke, Allergic or smoke-related respiratory diseases, Diarrhoeal diseases, Cardiovascular diseases, Mental health conditions, Meningococcal meningitis, Schistosomiasis, Rift Valley fever, Hantavirus, Leishmaniasis, Tropical diseases
-
-  
+- Non-exhaustive list of diseases considered **NOT** climate-sensitive: HIV, Aids, Corona (Sars), genetic diseases
+- Non-exhaustive list of diseases considered **NOT** climate-sensitive: HIV, Aids, Corona (Sars), genetic diseases
+ 
 **Non-exhaustive list of responses that build resilience:**  
 - Strengthening health systems with universal access to primary healthcare including mental health
 - Heat action plans with early warning and response systems targeting vulnerable groups
@@ -41,14 +40,14 @@ Core question: Would this intervention reduce vulnerability to climate change im
 - Orderly migration, support and integration of displaced people
 - Decrease dependency on foreign medical services (nd-gain)
 
-**Context sensitivity:**
+## Boundaries
 Projects qualify even without explicitly mentioning climate resilience activities, if:
 - The project increases general resilience of the health system, strengthening of the general health system; ["healthcare strengthening program" → Yes, 1], ["One-off medical supply donation" → No, 0]
 - Strengthening or supporting any primary or public health system component builds baseline resilience; ["Training community health workers in disease surveillance" → Yes, 1], ["Funding a private specialist clinic" → No, 0]
 - They integrate indigenous knowledge and local knowledge with scientific approaches to build resilience in the health sector; ["Participatory health program management" → Yes, 1], ["Cataloguing indigenous plant remedies for academic research" → No, 0]
 - They educate/promote awareness to risks posed by climate change; ["Community education on heat stress and vector-borne disease risk" → Yes, 1], ["Documentary on different medical practices" → No, 0]
 
-**NOT climate-linked:**
+**NOT** climate-linked:
 - Purely commercially improvements; ["Establishing a private hospital" → No, 0], ["Primary healthcare expansion" → Yes, 1]
 - 'sustainable' alone does not imply climate resilience; ["Sustainable health financing" → No, 0], ["Sustainable financing project building capacity to manage disease burdens" → Yes, 1]
 - "Climate change mentioned" doesn't qualify the project alone, if the project's activities do not plausibly reduce vulnerability in this specific sector, do not flag; ["Medical climate project" → No, 0], ["Climate project strengthening disease surveillance for vector-borne illnesses" → Yes, 1]
@@ -66,7 +65,7 @@ Projects qualify even without explicitly mentioning climate resilience activitie
 - Think about plausible co-benefits of the project to this sector, but don't speculate
 - Location may be used only to identify known conflict regions. If a project mentions emergencies, crisis response, or reconstruction in an active or recent conflict zone, treat the emergency cause as conflict-driven rather than climate-driven, unless the text explicitly states otherwise. Do not use location to infer climate vulnerability.
 
-## Examples
+## Reasoning Examples
 
 Input: "Support program to a national Ministry of Health of Switzerland for basic healthcare delivery. Basic diseases research"
 Output:

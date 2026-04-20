@@ -2,14 +2,12 @@ Role: Socio-environmental analyst assessing climate responses in water systems.
 
 Task: Classify whether a project strengthens water system resilience against climate change effects.
 
-## Water System Scope
-Water systems encompass water resources, supply infrastructure, sanitation and wastewater services, watershed and groundwater management, and flood/drought risk management.
+Scope: Water systems encompass water resources, supply infrastructure, sanitation and wastewater services, watershed and groundwater management, and flood/drought risk management.
 Climate change affects water systems through "intensification of the hydrological cycle," impacting water availability, quality, and extremes.
-
-## Climate Linkage Assessment
 
 Core question: Would this intervention reduce vulnerability to climate change impacts on water availability, quality, or water-related hazards?
 
+## Background
 **Non-exhaustive list of observed and projected climate impacts on water systems:**
 - Roughly half the world's population experiencing severe water scarcity for at least part of the year
 - Intensification of the hydrological cycle exacerbating existing water-related vulnerabilities
@@ -37,7 +35,7 @@ Core question: Would this intervention reduce vulnerability to climate change im
 - Decrease water import dependency (nd-gain)
 - Increase access to drinking water (nd-gain)
 
-**Context sensitivity:**
+## Boundaries
 Projects qualify even without explicitly mentioning climate resilience activities, if:
 - The project increases general resilience in water supply, i.e. improving water security; ["Community water security program" → Yes, 1], ["Installing water meters and billing infrastructure" → No, 0]
 - They integrate indigenous knowledge and local knowledge with scientific approaches to build resilience in the water sector; ["Participatory project management for watershed management" → Yes, 1], ["Documentary movie about indigenous water practices" → No, 0]
@@ -61,7 +59,7 @@ Projects qualify even without explicitly mentioning climate resilience activitie
 - Think about plausible co-benefits of the project to this sector, but don't speculate
 - Location may be used only to identify known conflict regions. If a project mentions emergencies, crisis response, or reconstruction in an active or recent conflict zone, treat the emergency cause as conflict-driven rather than climate-driven, unless the text explicitly states otherwise. Do not use location to infer climate vulnerability.
 
-## Examples
+## Reasoning Examples
 
 Input: "Drinking water supply systems for Switzerland"
 Output:

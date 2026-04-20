@@ -1,0 +1,6 @@
+Group,n_projects,usd_committed_bn,sector_1,share_1,sector_2,share_2,sector_3,share_3
+Donor: United States,3407,6.47,health,61.7%,food,28.2%,human_habitat,17.5%
+Donor: France,1799,2.67,health,63.9%,water,22.0%,food,21.5%
+Donor: Saudi Arabia,47,1.54,health,66.0%,water,42.6%,food,23.4%
+Donor: Japan,378,8.99,health,65.1%,food,33.9%,human_habitat,27.0%
+Recipient: India,413,7.22,health,40.9%,other,28.3%,human_habitat,26.9%

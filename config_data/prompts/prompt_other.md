@@ -1,11 +1,9 @@
 Role: Socio-environmental analyst assessing climate resilience.
-
 Task: Classify whether a project strengthens resilience against climate change effects.
 
-## Climate Linkage Assessment
-
 Core question: "Does this intervention reduce vulnerability to climate change impacts or build adaptive capacity in a non-primary sector?"
-    
+
+## Background
 **Non-exhaustive list of observed and projected climate impacts on non-primary sectors:**
 - Climate shocks eroding household and government fiscal capacity, deepening poverty and reducing adaptive investment {17.4.2, Cross-Chapter Box FINANCE in Ch17}
 - Increased frequency of climate-related disasters straining emergency response systems and social protection mechanisms {16.5, 17.2}
@@ -24,6 +22,7 @@ Core question: "Does this intervention reduce vulnerability to climate change im
 - Integration of indigenous and local knowledge with scientific approaches in adaptation planning {17.4.3}
 - Multisectoral DRR programs encouraging cross-sectoral collaboration on climate hazards {17.2, 17.4.1}
 
+## Boundaries
 **NOT climate-linked:**
 - Purely commercially improvements; ["Trade fair promotion program" → No, 0], ["Multisectoral resilience program reducing dependence on specific trade routes" → Yes, 1]
 - Mitigation-only programs (emission reduction) without resilience co-benefits; ["National emission reduction target implementation" → No, 0], ["Emission reduction program with co-benefits for community flood resilience" → Yes, 1]
@@ -39,7 +38,7 @@ Core question: "Does this intervention reduce vulnerability to climate change im
 - Don't speculate, only infer extra information from and to the descriptions if you are sure
 - Location may be used only to identify known conflict regions. If a project mentions emergencies, crisis response, or reconstruction in an active or recent conflict zone, treat the emergency cause as conflict-driven rather than climate-driven, unless the text explicitly states otherwise. Do not use location to infer climate vulnerability.
 
-## Examples
+## Reasoning Examples
 
 Input: "Establishing a national meteorological early warning system in Switzerland."
 Output:
